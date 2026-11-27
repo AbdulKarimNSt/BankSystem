@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detail Nasabah - Bank System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <h1 th:text="${nasabah.nama}">Nama Nasabah</h1>
+    <p class="subtitle" th:text="'ID ' + ${nasabah.idNasabah} + ' &middot; NIK ' + ${nasabah.nik}">Identitas</p>
+
+    <div class="card">
+        <div class="grid">
+            <div><div class="label muted">Nama</div><div th:text="${nasabah.nama}">-</div></div>
+            <div><div class="label muted">Telepon</div><div th:text="${nasabah.noTelepon == null ? '-' : nasabah.noTelepon}">-</div></div>
+            <div><div class="label muted">Email</div><div th:text="${nasabah.email}">-</div></div>
+            <div>
+                <div class="label muted">Status</div>
+                <span class="badge badge-aktif" th:if="${nasabah.aktif}" th:text="${nasabah.status}">AKTIF</span>
+                <span class="badge badge-beku" th:if="${nasabah.dibekukan}" th:text="${nasabah.status}">DIBEKUKAN</span>
+                <span class="badge badge-tutup" th:if="${nasabah.ditutup}" th:text="${nasabah.status}">DITUTUP</span>
+            </div>
+            <div style="grid-column: 1 / -1;" th:if="${nasabah.alamat != null}">
+                <div class="label muted">Alamat</div>
+                <div th:text="${nasabah.alamat}">-</div>
+            </div>
+            <div style="grid-column: 1 / -1;" th:if="${nasabah.tanggalDitutup != null}">
+                <div class="label muted">Ditutup pada</div>
+                <div th:text="${nasabah.tanggalDitutup} + ' &middot; ' + ${nasabah.keteranganPenutupan == null ? '-' : nasabah.keteranganPenutupan}">-</div>
+            </div>
+        </div>
+
+        <div class="actions" style="margin-top: 20px;">
+            <a class="button button-secondary"
+               th:href="@{/nasabah/{nik}/edit(nik=${nasabah.nik})}">Ubah Data</a>
+
+            <form th:if="${user.admin and nasabah.aktif}"
+                  th:action="@{/nasabah/{nik}/bekukan(nik=${nasabah.nik})}" method="post">
+                <button type="submit" class="button-danger">Bekukan Nasabah</button>
+            </form>
+
+            <form th:if="${user.admin and nasabah.dibekukan}"
+                  th:action="@{/nasabah/{nik}/aktifkan(nik=${nasabah.nik})}" method="post">
+                <button type="submit">Aktifkan Kembali</button>
+            </form>
+
+            <form th:if="${!nasabah.ditutup}"
+                  th:action="@{/nasabah/{nik}/tutup(nik=${nasabah.nik})}" method="post">
+                <input type="hidden" name="keterangan" value="Ditutup melalui web">
+                <button type="submit">Tutup / Arsipkan</button>
+            </form>
+
+            <form th:if="${user.admin and nasabah.ditutup}"
+                  th:action="@{/nasabah/{nik}/hapus(nik=${nasabah.nik})}" method="post"
+                  onsubmit="return confirm('Hapus permanen data nasabah ini?');">
+                <button type="submit" class="button-danger">Hapus Permanen</button>
+            </form>
+
+            <a class="button button-secondary" th:href="@{/nasabah}">Kembali</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Rekening Milik Nasabah</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nomor</th>
+                    <th>Jenis</th>
+                    <th>Saldo</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:if="${#lists.isEmpty(rekeningList)}">
+                    <td colspan="5" class="muted">Belum memiliki rekening.</td>
+                </tr>
+                <tr th:each="r : ${rekeningList}">
+                    <td th:text="${r.nomorRekening}">100001</td>
+                    <td th:text="${r.jenis}">TABUNGAN</td>
+                    <td th:text="'Rp' + ${r.saldo}">Rp0</td>
+                    <td>
+                        <span class="badge badge-aktif" th:if="${r.aktif}" th:text="${r.status}">AKTIF</span>
+                        <span class="badge badge-beku" th:if="${r.dibekukan}" th:text="${r.status}">DIBEKUKAN</span>
+                        <span class="badge badge-tutup" th:if="${r.ditutup}" th:text="${r.status}">DITUTUP</span>
+                    </td>
+                    <td>
+                        <a class="button button-small button-secondary"
+                           th:href="@{/rekening/{nomor}/detail(nomor=${r.nomorRekening})}">Buka</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

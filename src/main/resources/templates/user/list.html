@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kelola Pengguna - Bank System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <h1>Kelola Pengguna</h1>
+    <p class="subtitle">Admin utama (U001) tidak boleh diubah, dinonaktifkan, atau dihapus.</p>
+
+    <div class="card">
+        <h2>Tambah Pengguna</h2>
+        <form th:action="@{/user/tambah}" method="post">
+            <div class="form-grid">
+                <div>
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                <div>
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <div>
+                    <label for="role">Role</label>
+                    <select id="role" name="role" required>
+                        <option value="PETUGAS">PETUGAS</option>
+                        <option value="ADMIN">ADMIN</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit">Tambah</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Daftar Pengguna</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="u : ${userList}">
+                    <td th:text="${u.idUser}">U001</td>
+                    <td th:text="${u.username}">admin</td>
+                    <td th:text="${u.role}">ADMIN</td>
+                    <td>
+                        <span class="badge badge-aktif" th:if="${u.status == 'AKTIF'}" th:text="${u.status}">AKTIF</span>
+                        <span class="badge badge-tutup" th:if="${u.status == 'NONAKTIF'}" th:text="${u.status}">NONAKTIF</span>
+                    </td>
+                    <td>
+                        <div class="actions">
+                            <form th:if="${u.status == 'AKTIF' and u.idUser != 'U001'}"
+                                  th:action="@{/user/{username}/status(username=${u.username})}" method="post">
+                                <input type="hidden" name="status" value="NONAKTIF">
+                                <button type="submit" class="button-small button-secondary">Nonaktifkan</button>
+                            </form>
+                            <form th:if="${u.status == 'NONAKTIF'}"
+                                  th:action="@{/user/{username}/status(username=${u.username})}" method="post">
+                                <input type="hidden" name="status" value="AKTIF">
+                                <button type="submit" class="button-small">Aktifkan</button>
+                            </form>
+                            <form th:if="${u.idUser != 'U001'}"
+                                  th:action="@{/user/{username}/hapus(username=${u.username})}" method="post"
+                                  onsubmit="return confirm('Hapus pengguna ini?');">
+                                <button type="submit" class="button-small button-danger">Hapus</button>
+                            </form>
+                            <span class="muted" th:if="${u.idUser == 'U001'}">Dilindungi</span>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

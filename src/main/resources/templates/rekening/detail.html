@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detail Rekening - Bank System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <h1>Rekening <span th:text="${rekening.nomorRekening}">100001</span></h1>
+    <p class="subtitle" th:text="${rekening.jenis} + ' &middot; ' + ${rekening.nasabah.nama}">Jenis - Nasabah</p>
+
+    <div class="card">
+        <div class="grid">
+            <div><div class="label muted">Saldo</div><div th:text="'Rp' + ${rekening.saldo}">Rp0</div></div>
+            <div>
+                <div class="label muted">Status</div>
+                <span class="badge badge-aktif" th:if="${rekening.aktif}" th:text="${rekening.status}">AKTIF</span>
+                <span class="badge badge-beku" th:if="${rekening.dibekukan}" th:text="${rekening.status}">DIBEKUKAN</span>
+                <span class="badge badge-tutup" th:if="${rekening.ditutup}" th:text="${rekening.status}">DITUTUP</span>
+            </div>
+            <div><div class="label muted">Tanggal Buka</div><div th:text="${rekening.tanggalPembukaan}">-</div></div>
+            <div th:if="${deposito}">
+                <div class="label muted">Nominal Pokok</div>
+                <div th:text="'Rp' + ${rekening.nominalDeposito}">Rp0</div>
+            </div>
+            <div th:if="${deposito}">
+                <div class="label muted">Bunga Deposito</div>
+                <div th:text="'Rp' + ${rekening.hitungBunga()}">Rp0</div>
+            </div>
+            <div th:if="${deposito}">
+                <div class="label muted">Jatuh Tempo</div>
+                <div th:text="${rekening.tanggalJatuhTempo}">-</div>
+            </div>
+            <div th:if="${deposito}">
+                <div class="label muted">Total Pencairan</div>
+                <div th:text="'Rp' + ${rekening.hitungTotalPencairan()}">Rp0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" th:if="${rekening.aktif and !deposito}">
+        <h2>Setor / Tarik</h2>
+        <div class="form-grid">
+            <form th:action="@{/rekening/{nomor}/setor(nomor=${rekening.nomorRekening})}" method="post">
+                <label for="nominalSetor">Nominal Setoran</label>
+                <div class="form-inline">
+                    <input type="number" id="nominalSetor" name="nominal"
+                           min="0.01" step="0.01" placeholder="0.00" required>
+                    <button type="submit">Setor</button>
+                </div>
+            </form>
+            <form th:action="@{/rekening/{nomor}/tarik(nomor=${rekening.nomorRekening})}" method="post">
+                <label for="nominalTarik">Nominal Penarikan</label>
+                <div class="form-inline">
+                    <input type="number" id="nominalTarik" name="nominal"
+                           min="0.01" step="0.01" placeholder="0.00" required>
+                    <button type="submit">Tarik</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" th:if="${rekening.aktif}">
+        <h2>Transfer ke Rekening Lain</h2>
+        <form th:action="@{/rekening/transfer}" method="post">
+            <input type="hidden" name="dari" th:value="${rekening.nomorRekening}">
+            <div class="form-grid">
+                <div>
+                    <label for="tujuanTransfer">Rekening Tujuan</label>
+                    <select id="tujuanTransfer" name="ke" required>
+                        <option value="">-- Pilih tujuan --</option>
+                        <option th:each="r : ${daftarRekening}"
+                                th:if="${r.nomorRekening != rekening.nomorRekening}"
+                                th:value="${r.nomorRekening}"
+                                th:text="${r.nomorRekening} + ' - ' + ${r.nasabah.nama}">Tujuan</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="nominalTransfer">Nominal</label>
+                    <input type="number" id="nominalTransfer" name="nominal"
+                           min="0.01" step="0.01" placeholder="0.00" required>
+                </div>
+            </div>
+            <button type="submit">Kirim Transfer</button>
+        </form>
+    </div>
+
+    <div class="card" th:if="${deposito and rekening.aktif}">
+        <h2>Cairkan Deposito</h2>
+        <p class="muted">Pokok dan bunga akan dikirim ke rekening Tabungan/Giro yang aktif.</p>
+        <form th:action="@{/rekening/{nomor}/cair(nomor=${rekening.nomorRekening})}" method="post">
+            <div class="form-grid">
+                <div>
+                    <label for="tujuanCair">Rekening Tujuan</label>
+                    <select id="tujuanCair" name="tujuan" required>
+                        <option value="">-- Pilih tujuan --</option>
+                        <option th:each="r : ${daftarRekening}"
+                                th:if="${r.jenis != 'DEPOSITO'}"
+                                th:value="${r.nomorRekening}"
+                                th:text="${r.nomorRekening} + ' - ' + ${r.nasabah.nama}">Tujuan</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="tanggalCair">Tanggal Simulasi</label>
+                    <input type="date" id="tanggalCair" name="tanggal">
+                    <span class="muted">Kosongkan untuk tanggal hari ini.</span>
+                </div>
+            </div>
+            <button type="submit">Cairkan</button>
+        </form>
+    </div>
+
+    <div class="card" th:if="${rekening.dibekukan}">
+        <h2>Pindahkan Dana Beku</h2>
+        <p class="muted">Hanya ke rekening Tabungan/Giro yang masih AKTIF. Rekening sumber akan DITUTUP.</p>
+        <form th:action="@{/rekening/{nomor}/pindah(nomor=${rekening.nomorRekening})}" method="post">
+            <div class="form-grid">
+                <div>
+                    <label for="tujuanBeku">Rekening Tujuan</label>
+                    <select id="tujuanBeku" name="tujuan" required>
+                        <option value="">-- Pilih tujuan aktif --</option>
+                        <option th:each="r : ${daftarRekening}"
+                                th:if="${r.aktif and r.jenis != 'DEPOSITO'}"
+                                th:value="${r.nomorRekening}"
+                                th:text="${r.nomorRekening} + ' - ' + ${r.nasabah.nama}">Tujuan</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit">Pindahkan Dana</button>
+        </form>
+    </div>
+
+    <div class="card" th:if="${rekening.aktif and !deposito}">
+        <h2>Bunga &amp; Administrasi</h2>
+        <form th:action="@{/rekening/{nomor}/bunga(nomor=${rekening.nomorRekening})}" method="post">
+            <button type="submit">Proses Bulan Ini</button>
+        </form>
+    </div>
+
+    <div class="toolbar">
+        <a class="button button-secondary" th:href="@{/rekening}">Kembali ke Daftar Rekening</a>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

@@ -1,9 +1,17 @@
-
 package com.banksystem;
 
+import java.io.Console;
 import java.util.Scanner;
 
 import com.banksystem.model.User;
+import com.banksystem.repository.NasabahRepository;
+import com.banksystem.repository.RekeningRepository;
+import com.banksystem.repository.TransaksiRepository;
+import com.banksystem.repository.UserRepository;
+import com.banksystem.repository.jdbc.JdbcNasabahRepository;
+import com.banksystem.repository.jdbc.JdbcRekeningRepository;
+import com.banksystem.repository.jdbc.JdbcTransaksiRepository;
+import com.banksystem.repository.jdbc.JdbcUserRepository;
 import com.banksystem.service.AuthService;
 import com.banksystem.service.NasabahService;
 import com.banksystem.service.RekeningService;
@@ -15,13 +23,26 @@ public class LoginApp {
 
     public static void main(String[] args) {
 
+        // Satu Scanner dipakai bersama agar input tidak termakan
         Scanner input = new Scanner(System.in);
 
-        // Inisialisasi service satu kali
-        AuthService authService = new AuthService();
-        NasabahService nasabahService = new NasabahService();
-        RekeningService rekeningService = new RekeningService();
-        TransaksiService transaksiService = new TransaksiService();
+        // Inisialisasi repository database satu kali
+        NasabahRepository nasabahRepo = new JdbcNasabahRepository();
+        RekeningRepository rekeningRepo = new JdbcRekeningRepository();
+        TransaksiRepository transaksiRepo = new JdbcTransaksiRepository();
+        UserRepository userRepo = new JdbcUserRepository();
+
+        // Inisialisasi service satu kali, semuanya tersambung ke database
+        AuthService authService = new AuthService(userRepo);
+        NasabahService nasabahService =
+                new NasabahService(nasabahRepo, rekeningRepo);
+        RekeningService rekeningService = new RekeningService(
+                nasabahService::cariNasabahById, rekeningRepo
+        );
+        nasabahService.setRekeningService(rekeningService);
+        TransaksiService transaksiService = new TransaksiService(
+                rekeningRepo, transaksiRepo, rekeningService::muatUlang
+        );
 
         boolean aplikasiBerjalan = true;
 
@@ -48,8 +69,7 @@ public class LoginApp {
                     System.out.print("Username : ");
                     String username = input.nextLine();
 
-                    System.out.print("Password : ");
-                    String password = input.nextLine();
+                    String password = bacaPassword(input);
 
                     // Proses login
                     User user = authService.login(username, password);
@@ -61,7 +81,10 @@ public class LoginApp {
                             DashboardAdmin admin = new DashboardAdmin(
                                     nasabahService,
                                     rekeningService,
-                                    transaksiService
+                                    transaksiService,
+                                    authService,
+                                    user,
+                                    input
                             );
 
                             admin.tampilkanMenu();
@@ -71,7 +94,9 @@ public class LoginApp {
                             DashboardPetugas petugas = new DashboardPetugas(
                                     nasabahService,
                                     rekeningService,
-                                    transaksiService
+                                    transaksiService,
+                                    user,
+                                    input
                             );
 
                             petugas.tampilkanMenu();
@@ -84,7 +109,9 @@ public class LoginApp {
 
                     } else {
 
-                        System.out.println("Username atau password salah!");
+                        System.out.println(
+                                "Username atau password salah!"
+                        );
 
                     }
 
@@ -93,16 +120,38 @@ public class LoginApp {
                 case "2":
 
                     aplikasiBerjalan = false;
-                    System.out.println("\nTerima kasih telah menggunakan BANK SYSTEM!");
+
+                    System.out.println(
+                            "\nTerima kasih telah menggunakan BANK SYSTEM!"
+                    );
+
                     break;
 
                 default:
 
                     System.out.println("Pilihan tidak valid!");
+
                     break;
             }
         }
 
         input.close();
+    }
+
+    /**
+     * Masking password bila dijalankan di console asli.
+     * Jika input dipipe (Console = null), fallback ke Scanner biasa.
+     */
+    private static String bacaPassword(Scanner input) {
+
+        Console console = System.console();
+
+        if (console != null) {
+            char[] chars = console.readPassword("Password : ");
+            return new String(chars);
+        }
+
+        System.out.print("Password : ");
+        return input.nextLine();
     }
 }

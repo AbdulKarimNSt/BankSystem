@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Beranda - Bank System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <h1>Selamat datang, <span th:text="${user.username}">Pengguna</span>!</h1>
+    <p class="subtitle" th:text="'Hak akses: ' + ${user.role}">Hak akses</p>
+
+    <div class="grid">
+        <a class="stat" th:href="@{/nasabah}">
+            <div class="label">Data Nasabah</div>
+            <div class="value">Kelola &rarr;</div>
+        </a>
+        <a class="stat" th:href="@{/rekening}">
+            <div class="label">Rekening</div>
+            <div class="value">Tabungan, Giro, Deposito &rarr;</div>
+        </a>
+        <a class="stat" th:href="@{/transaksi}">
+            <div class="label">Riwayat Transaksi</div>
+            <div class="value">Lihat &rarr;</div>
+        </a>
+        <a class="stat" th:href="@{/laporan}">
+            <div class="label">Laporan Bank</div>
+            <div class="value">Lihat &rarr;</div>
+        </a>
+        <a class="stat" th:if="${user.admin}" th:href="@{/user}">
+            <div class="label">Kelola Pengguna</div>
+            <div class="value">Admin &rarr;</div>
+        </a>
+    </div>
+
+    <div class="card" style="margin-top: 22px;">
+        <h2>Alur singkat</h2>
+        <ol class="muted" style="font-size: 14px;">
+            <li>Tambah nasabah, lalu buka rekening Tabungan/Giro/Deposito.</li>
+            <li>Lakukan setoran, penarikan, atau transfer dari halaman detail rekening.</li>
+            <li>Admin membekukan nasabah bila diperlukan.</li>
+            <li>Petugas memindahkan dana beku ke rekening aktif, lalu nasabah ditutup/diarsipkan.</li>
+        </ol>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

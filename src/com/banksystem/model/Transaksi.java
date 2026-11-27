@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter;
 
 public class Transaksi {
 
+    private long idDatabase;
     private String idTransaksi;
     private String jenisTransaksi;
     private BigDecimal nominal;
@@ -22,6 +23,32 @@ public class Transaksi {
         this.tanggalTransaksi = LocalDateTime.now();
         this.status = "BERHASIL";
         this.keterangan = keterangan;
+    }
+
+    /** Constructor untuk data yang dimuat dari database. */
+    public Transaksi(long idDatabase, String idTransaksi, String jenisTransaksi,
+                     BigDecimal nominal, LocalDateTime tanggalTransaksi,
+                     String status, String keterangan) {
+
+        this.idDatabase = idDatabase;
+        this.idTransaksi = idTransaksi;
+        this.jenisTransaksi = jenisTransaksi;
+        this.nominal = nominal;
+        this.tanggalTransaksi = tanggalTransaksi;
+        this.status = status;
+        this.keterangan = keterangan;
+    }
+
+    public long getIdDatabase() {
+        return idDatabase;
+    }
+
+    public void setIdDatabase(long idDatabase) {
+        this.idDatabase = idDatabase;
+    }
+
+    public void setIdTransaksi(String idTransaksi) {
+        this.idTransaksi = idTransaksi;
     }
 
     public String getIdTransaksi() {
@@ -42,6 +69,10 @@ public class Transaksi {
 
     public String getStatus() {
         return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public String getKeterangan() {

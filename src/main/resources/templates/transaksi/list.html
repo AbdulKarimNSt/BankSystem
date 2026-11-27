@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Riwayat Transaksi - Bank System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <h1>Riwayat Transaksi</h1>
+    <p class="subtitle">
+        Total <span th:text="${jumlahTransaksi}">0</span> transaksi
+        &middot; Gagal <span th:text="${jumlahGagal}">0</span>
+    </p>
+
+    <div class="card">
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>ID</th>
+                    <th>Jenis</th>
+                    <th>Nominal</th>
+                    <th>Waktu</th>
+                    <th>Status</th>
+                    <th>Keterangan</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:if="${#lists.isEmpty(transaksiList)}">
+                    <td colspan="7" class="muted">Belum ada transaksi.</td>
+                </tr>
+                <tr th:each="t, iter : ${transaksiList}">
+                    <td th:text="${iter.count}">1</td>
+                    <td th:text="${t.idTransaksi}">TRX0001</td>
+                    <td th:text="${t.jenisTransaksi}">SETORAN</td>
+                    <td th:text="'Rp' + ${t.nominal}">Rp0</td>
+                    <td th:text="${#temporals.format(t.tanggalTransaksi, 'dd-MM-yyyy HH:mm')}">-</td>
+                    <td>
+                        <span class="badge badge-aktif" th:if="${t.status == 'BERHASIL'}" th:text="${t.status}">BERHASIL</span>
+                        <span class="badge badge-gagal" th:if="${t.status == 'GAGAL'}" th:text="${t.status}">GAGAL</span>
+                    </td>
+                    <td th:text="${t.keterangan}">-</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

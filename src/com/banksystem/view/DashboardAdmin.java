@@ -3,11 +3,14 @@ package com.banksystem.view;
 
 import com.banksystem.model.Nasabah;
 import com.banksystem.model.Rekening;
+import com.banksystem.model.User;
+
 import com.banksystem.service.NasabahService;
 import com.banksystem.service.RekeningService;
 import com.banksystem.service.TransaksiService;
+import com.banksystem.service.LaporanService;
+import com.banksystem.service.AuthService;
 
-import java.math.BigDecimal;
 import java.util.Scanner;
 
 public class DashboardAdmin {
@@ -16,19 +19,48 @@ public class DashboardAdmin {
     private NasabahService nasabahService;
     private RekeningService rekeningService;
     private TransaksiService transaksiService;
+    private LaporanService laporanService;
+    private AuthService authService;
 
+    // Constructor
     public DashboardAdmin(
             NasabahService nasabahService,
             RekeningService rekeningService,
-            TransaksiService transaksiService) {
+            TransaksiService transaksiService,
+            AuthService authService,
+            User user,
+            Scanner input) {
 
-        this.input = new Scanner(System.in);
+        // Validasi hak akses Admin
+        if (user == null
+                || !"ADMIN".equals(user.getRole())
+                || !"AKTIF".equals(user.getStatus())) {
+
+            throw new SecurityException(
+                    "Akses ditolak! Hanya Admin aktif yang dapat membuka Dashboard Admin."
+            );
+        }
+
+        if (input == null) {
+            throw new IllegalArgumentException("Scanner tidak boleh kosong!");
+        }
+
+        this.input = input;
         this.nasabahService = nasabahService;
         this.rekeningService = rekeningService;
         this.transaksiService = transaksiService;
+        this.authService = authService;
+
+        this.laporanService = new LaporanService(
+                nasabahService,
+                rekeningService,
+                transaksiService
+        );
     }
 
+    // =========================================
     // MENU UTAMA ADMIN
+    // =========================================
     public void tampilkanMenu() {
 
         int pilihan = 0;
@@ -101,8 +133,11 @@ public class DashboardAdmin {
             System.out.println("2. Cari Nasabah");
             System.out.println("3. Tampilkan Semua Nasabah");
             System.out.println("4. Ubah Data Nasabah");
-            System.out.println("5. Hapus Data Nasabah");
-            System.out.println("6. Kembali");
+            System.out.println("5. Bekukan Nasabah");
+            System.out.println("6. Aktifkan Kembali Nasabah");
+            System.out.println("7. Tutup/Arsipkan Nasabah");
+            System.out.println("8. Hapus Permanen Nasabah");
+            System.out.println("9. Kembali");
             System.out.println("================================");
             System.out.print("Pilih menu: ");
 
@@ -128,10 +163,22 @@ public class DashboardAdmin {
                         break;
 
                     case 5:
-                        hapusNasabah();
+                        bekukanNasabah();
                         break;
 
                     case 6:
+                        aktifkanNasabah();
+                        break;
+
+                    case 7:
+                        tutupNasabah();
+                        break;
+
+                    case 8:
+                        hapusPermanenNasabah();
+                        break;
+
+                    case 9:
                         System.out.println("Kembali ke Dashboard Admin.");
                         break;
 
@@ -143,10 +190,12 @@ public class DashboardAdmin {
                 System.out.println("Masukkan pilihan berupa angka!");
             }
 
-        } while (pilihan != 6);
+        } while (pilihan != 9);
     }
 
+    // =========================================
     // TAMBAH NASABAH
+    // =========================================
     private void tambahNasabah() {
 
         System.out.println("\n=== TAMBAH DATA NASABAH ===");
@@ -169,14 +218,21 @@ public class DashboardAdmin {
         System.out.print("Email      : ");
         String email = input.nextLine();
 
-        Nasabah nasabah = new Nasabah(
-                id, nik, nama, alamat, telepon, email
-        );
+        try {
+            Nasabah nasabah = new Nasabah(
+                    id, nik, nama, alamat, telepon, email
+            );
 
-        nasabahService.tambahNasabah(nasabah);
+            nasabahService.tambahNasabah(nasabah);
+
+        } catch (IllegalArgumentException e) {
+            System.out.println("Gagal menambah nasabah: " + e.getMessage());
+        }
     }
 
+    // =========================================
     // CARI NASABAH
+    // =========================================
     private void cariNasabah() {
 
         System.out.println("\n=== CARI DATA NASABAH ===");
@@ -194,7 +250,9 @@ public class DashboardAdmin {
         }
     }
 
+    // =========================================
     // UBAH NASABAH
+    // =========================================
     private void ubahNasabah() {
 
         System.out.println("\n=== UBAH DATA NASABAH ===");
@@ -237,10 +295,12 @@ public class DashboardAdmin {
         }
     }
 
-    // HAPUS NASABAH
-    private void hapusNasabah() {
+    // =========================================
+    // BEKUKAN NASABAH
+    // =========================================
+    private void bekukanNasabah() {
 
-        System.out.println("\n=== HAPUS DATA NASABAH ===");
+        System.out.println("\n=== BEKUKAN NASABAH ===");
 
         System.out.print("Masukkan NIK: ");
         String nik = input.nextLine();
@@ -252,26 +312,95 @@ public class DashboardAdmin {
             return;
         }
 
-        System.out.println("\nData nasabah yang akan dihapus:");
+        nasabah.tampilkanData();
+        rekeningService.tampilkanRekeningNasabah(nasabah);
+
+        System.out.println(
+                "Pembekuan mengunci transaksi, tetapi dana masih dapat dipindahkan."
+        );
+        System.out.print("Yakin ingin membekukan? (Y/T): ");
+
+        if (input.nextLine().equalsIgnoreCase("Y")) {
+            nasabahService.bekukanNasabah(nik);
+        } else {
+            System.out.println("Pembekuan dibatalkan.");
+        }
+    }
+
+    // =========================================
+    // AKTIFKAN KEMBALI NASABAH
+    // =========================================
+    private void aktifkanNasabah() {
+
+        System.out.println("\n=== AKTIFKAN KEMBALI NASABAH ===");
+
+        System.out.print("Masukkan NIK: ");
+        String nik = input.nextLine();
+
+        nasabahService.aktifkanNasabah(nik);
+    }
+
+    // =========================================
+    // TUTUP / ARSIPKAN NASABAH
+    // =========================================
+    private void tutupNasabah() {
+
+        System.out.println("\n=== TUTUP / ARSIPKAN NASABAH ===");
+
+        System.out.print("Masukkan NIK: ");
+        String nik = input.nextLine();
+
+        Nasabah nasabah = nasabahService.cariNasabah(nik);
+
+        if (nasabah == null) {
+            System.out.println("Nasabah tidak ditemukan!");
+            return;
+        }
+
+        nasabah.tampilkanData();
+        rekeningService.tampilkanRekeningNasabah(nasabah);
+
+        System.out.println(
+                "Pastikan semua rekening sudah DITUTUP dengan saldo 0."
+        );
+        System.out.print("Keterangan penutupan: ");
+        String keterangan = input.nextLine();
+
+        System.out.print("Yakin ingin menutup nasabah? (Y/T): ");
+
+        if (input.nextLine().equalsIgnoreCase("Y")) {
+            nasabahService.tutupNasabah(nik, keterangan);
+        } else {
+            System.out.println("Penutupan dibatalkan.");
+        }
+    }
+
+    // =========================================
+    // HAPUS PERMANEN NASABAH
+    // =========================================
+    private void hapusPermanenNasabah() {
+
+        System.out.println("\n=== HAPUS PERMANEN NASABAH ===");
+
+        System.out.print("Masukkan NIK: ");
+        String nik = input.nextLine();
+
+        Nasabah nasabah = nasabahService.cariNasabah(nik);
+
+        if (nasabah == null) {
+            System.out.println("Nasabah tidak ditemukan!");
+            return;
+        }
+
         nasabah.tampilkanData();
 
         System.out.println(
-                "PERINGATAN: Pastikan nasabah tidak memiliki rekening aktif."
+                "PERINGATAN: hanya nasabah DITUTUP yang dapat dihapus permanen."
         );
+        System.out.print("Yakin ingin menghapus permanen? (Y/T): ");
 
-        System.out.print("Yakin ingin menghapus? (Y/T): ");
-        String konfirmasi = input.nextLine();
-
-        if (konfirmasi.equalsIgnoreCase("Y")) {
-
-            boolean berhasil = nasabahService.hapusNasabah(nik);
-
-            if (berhasil) {
-                System.out.println("Nasabah berhasil dihapus!");
-            } else {
-                System.out.println("Gagal menghapus nasabah!");
-            }
-
+        if (input.nextLine().equalsIgnoreCase("Y")) {
+            nasabahService.hapusNasabahPermanen(nik);
         } else {
             System.out.println("Penghapusan dibatalkan.");
         }
@@ -292,7 +421,8 @@ public class DashboardAdmin {
             System.out.println("2. Cari Rekening");
             System.out.println("3. Tampilkan Rekening Nasabah");
             System.out.println("4. Lihat Total Saldo Bank");
-            System.out.println("5. Kembali");
+            System.out.println("5. Proses Bunga & Administrasi");
+            System.out.println("6. Kembali");
             System.out.println("================================");
             System.out.print("Pilih menu: ");
 
@@ -322,6 +452,10 @@ public class DashboardAdmin {
                         break;
 
                     case 5:
+                        prosesBungaAdministrasi();
+                        break;
+
+                    case 6:
                         System.out.println("Kembali ke Dashboard Admin.");
                         break;
 
@@ -333,10 +467,12 @@ public class DashboardAdmin {
                 System.out.println("Masukkan pilihan berupa angka!");
             }
 
-        } while (pilihan != 5);
+        } while (pilihan != 6);
     }
 
+    // =========================================
     // CARI REKENING
+    // =========================================
     private void cariRekening() {
 
         System.out.println("\n=== CARI REKENING ===");
@@ -354,7 +490,9 @@ public class DashboardAdmin {
         }
     }
 
+    // =========================================
     // REKENING BERDASARKAN NASABAH
+    // =========================================
     private void tampilkanRekeningNasabah() {
 
         System.out.println("\n=== REKENING MILIK NASABAH ===");
@@ -377,78 +515,268 @@ public class DashboardAdmin {
     }
 
     // =========================================
+    // PROSES BUNGA & ADMINISTRASI
+    // =========================================
+    private void prosesBungaAdministrasi() {
+
+        System.out.println("\n=== PROSES BUNGA & ADMINISTRASI ===");
+
+        System.out.print("Nomor Rekening: ");
+        String nomor = input.nextLine();
+
+        Rekening rekening = rekeningService.cariRekening(nomor);
+
+        if (rekening == null) {
+            System.out.println("Rekening tidak ditemukan!");
+            return;
+        }
+
+        rekening.tampilkanRekening();
+        transaksiService.prosesBungaDanAdministrasi(rekening);
+    }
+
+    // =========================================
     // LAPORAN BANK
     // =========================================
     private void tampilkanLaporan() {
 
-        System.out.println("\n================================");
-        System.out.println("          LAPORAN BANK");
-        System.out.println("================================");
-
-        System.out.println("\n--- DATA NASABAH ---");
-        System.out.println("Jumlah Nasabah : "
-                + nasabahService.getJumlahNasabah());
-
-        System.out.println("\n--- DATA REKENING ---");
-        System.out.println("Jumlah Rekening : "
-                + rekeningService.getJumlahRekening());
-
-        System.out.println("Total Saldo Bank : Rp"
-                + rekeningService.getTotalSaldo());
-
-        System.out.println("\n--- DATA TRANSAKSI ---");
-        System.out.println("Jumlah Transaksi : "
-                + transaksiService.getJumlahTransaksi());
-
-        System.out.println("Total Nominal Transaksi : Rp"
-                + transaksiService.getTotalNominalTransaksi());
-
-        System.out.println("\n--- RINCIAN TRANSAKSI ---");
-
-        System.out.println("Setoran : "
-                + transaksiService.getJumlahTransaksiBerdasarkanJenis(
-                        "SETORAN"));
-
-        System.out.println("Penarikan : "
-                + transaksiService.getJumlahTransaksiBerdasarkanJenis(
-                        "PENARIKAN"));
-
-        System.out.println("Transfer Keluar : "
-                + transaksiService.getJumlahTransaksiBerdasarkanJenis(
-                        "TRANSFER KELUAR"));
-
-        System.out.println("Transfer Masuk : "
-                + transaksiService.getJumlahTransaksiBerdasarkanJenis(
-                        "TRANSFER MASUK"));
-
-        System.out.println("================================");
+        laporanService.tampilkanLaporanBank();
     }
 
     // =========================================
-    // KELOLA PENGGUNA
+    // MENU KELOLA PENGGUNA
     // =========================================
     private void kelolaPengguna() {
 
-        System.out.println("\n================================");
-        System.out.println("          KELOLA PENGGUNA");
-        System.out.println("================================");
+        int pilihan = 0;
 
-        System.out.println("Akun prototype yang tersedia:");
-        System.out.println("--------------------------------");
-        System.out.println("1. Username : admin");
-        System.out.println("   Role     : ADMIN");
-        System.out.println("--------------------------------");
-        System.out.println("2. Username : petugas");
-        System.out.println("   Role     : PETUGAS");
-        System.out.println("--------------------------------");
+        do {
+            System.out.println("\n================================");
+            System.out.println("          KELOLA PENGGUNA");
+            System.out.println("================================");
+            System.out.println("1. Tampilkan Semua Pengguna");
+            System.out.println("2. Tambah Pengguna");
+            System.out.println("3. Cari Pengguna");
+            System.out.println("4. Ubah Data Pengguna");
+            System.out.println("5. Ubah Status Pengguna");
+            System.out.println("6. Hapus Pengguna");
+            System.out.println("7. Kembali");
+            System.out.println("================================");
+            System.out.print("Pilih menu: ");
 
-        System.out.println("Jumlah akun prototype: 2");
-        System.out.println("\nCatatan:");
-        System.out.println("Akun saat ini masih dikelola langsung");
-        System.out.println("melalui AuthService.java.");
-        System.out.println("Fitur tambah dan hapus pengguna");
-        System.out.println("akan dibuat setelah sistem UserService tersedia.");
+            try {
+                pilihan = Integer.parseInt(input.nextLine());
 
-        System.out.println("================================");
+                switch (pilihan) {
+
+                    case 1:
+                        authService.tampilkanSemuaUser();
+                        break;
+
+                    case 2:
+                        tambahPengguna();
+                        break;
+
+                    case 3:
+                        cariPengguna();
+                        break;
+
+                    case 4:
+                        ubahPengguna();
+                        break;
+
+                    case 5:
+                        ubahStatusPengguna();
+                        break;
+
+                    case 6:
+                        hapusPengguna();
+                        break;
+
+                    case 7:
+                        System.out.println("Kembali ke Dashboard Admin.");
+                        break;
+
+                    default:
+                        System.out.println("Pilihan tidak tersedia!");
+                }
+
+            } catch (NumberFormatException e) {
+                System.out.println("Masukkan pilihan berupa angka!");
+            }
+
+        } while (pilihan != 7);
+    }
+
+    // =========================================
+    // TAMBAH PENGGUNA
+    // =========================================
+    private void tambahPengguna() {
+
+        System.out.println("\n=== TAMBAH PENGGUNA ===");
+
+        System.out.print("Username : ");
+        String username = input.nextLine();
+
+        System.out.print("Password : ");
+        String password = input.nextLine();
+
+        System.out.println("Pilihan Role:");
+        System.out.println("1. ADMIN");
+        System.out.println("2. PETUGAS");
+        System.out.print("Pilih Role: ");
+
+        String pilihanRole = input.nextLine();
+        String role;
+
+        if (pilihanRole.equals("1")) {
+            role = "ADMIN";
+        } else if (pilihanRole.equals("2")) {
+            role = "PETUGAS";
+        } else {
+            System.out.println("Pilihan role tidak valid!");
+            return;
+        }
+
+        authService.tambahUser(username, password, role);
+    }
+
+    // =========================================
+    // CARI PENGGUNA
+    // =========================================
+    private void cariPengguna() {
+
+        System.out.println("\n=== CARI PENGGUNA ===");
+
+        System.out.print("Masukkan Username: ");
+        String username = input.nextLine();
+
+        User user = authService.cariUser(username);
+
+        if (user != null) {
+            System.out.println("\nPengguna ditemukan:");
+            user.tampilkanUser();
+        } else {
+            System.out.println("Pengguna tidak ditemukan!");
+        }
+    }
+
+    // =========================================
+    // UBAH DATA PENGGUNA
+    // =========================================
+    private void ubahPengguna() {
+
+        System.out.println("\n=== UBAH DATA PENGGUNA ===");
+
+        System.out.print("Username Lama: ");
+        String usernameLama = input.nextLine();
+
+        User user = authService.cariUser(usernameLama);
+
+        if (user == null) {
+            System.out.println("Pengguna tidak ditemukan!");
+            return;
+        }
+
+        System.out.println("\nData pengguna saat ini:");
+        user.tampilkanUser();
+
+        System.out.print("Username Baru: ");
+        String usernameBaru = input.nextLine();
+
+        System.out.print("Password Baru: ");
+        String passwordBaru = input.nextLine();
+
+        System.out.println("Pilihan Role:");
+        System.out.println("1. ADMIN");
+        System.out.println("2. PETUGAS");
+        System.out.print("Pilih Role Baru: ");
+
+        String pilihanRole = input.nextLine();
+        String roleBaru;
+
+        if (pilihanRole.equals("1")) {
+            roleBaru = "ADMIN";
+        } else if (pilihanRole.equals("2")) {
+            roleBaru = "PETUGAS";
+        } else {
+            System.out.println("Pilihan role tidak valid!");
+            return;
+        }
+
+        authService.ubahUser(
+                usernameLama,
+                usernameBaru,
+                passwordBaru,
+                roleBaru
+        );
+    }
+
+    // =========================================
+    // UBAH STATUS PENGGUNA
+    // =========================================
+    private void ubahStatusPengguna() {
+
+        System.out.println("\n=== UBAH STATUS PENGGUNA ===");
+
+        System.out.print("Masukkan Username: ");
+        String username = input.nextLine();
+
+        User user = authService.cariUser(username);
+
+        if (user == null) {
+            System.out.println("Pengguna tidak ditemukan!");
+            return;
+        }
+
+        user.tampilkanUser();
+
+        System.out.println("Pilihan Status:");
+        System.out.println("1. AKTIF");
+        System.out.println("2. NONAKTIF");
+        System.out.print("Pilih Status: ");
+
+        String pilihan = input.nextLine();
+        String status;
+
+        if (pilihan.equals("1")) {
+            status = "AKTIF";
+        } else if (pilihan.equals("2")) {
+            status = "NONAKTIF";
+        } else {
+            System.out.println("Pilihan status tidak valid!");
+            return;
+        }
+
+        authService.ubahStatusUser(username, status);
+    }
+
+    // =========================================
+    // HAPUS PENGGUNA
+    // =========================================
+    private void hapusPengguna() {
+
+        System.out.println("\n=== HAPUS PENGGUNA ===");
+
+        System.out.print("Masukkan Username: ");
+        String username = input.nextLine();
+
+        User user = authService.cariUser(username);
+
+        if (user == null) {
+            System.out.println("Pengguna tidak ditemukan!");
+            return;
+        }
+
+        user.tampilkanUser();
+
+        System.out.print("Yakin ingin menghapus? (Y/T): ");
+        String konfirmasi = input.nextLine();
+
+        if (konfirmasi.equalsIgnoreCase("Y")) {
+            authService.hapusUser(username);
+        } else {
+            System.out.println("Penghapusan dibatalkan.");
+        }
     }
 }

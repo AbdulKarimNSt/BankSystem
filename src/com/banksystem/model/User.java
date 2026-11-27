@@ -1,5 +1,6 @@
-
 package com.banksystem.model;
+
+import com.banksystem.service.PasswordUtil;
 
 public class User {
 
@@ -15,9 +16,20 @@ public class User {
 
         this.idUser = idUser;
         this.username = username;
-        this.password = password;
+        this.password = PasswordUtil.hash(password);
         this.role = role;
         this.status = "AKTIF";
+    }
+
+    /** Membuat objek dari baris database. Password sudah berupa hash BCrypt. */
+    public static User dariDatabase(
+            String idUser, String username, String passwordHash,
+            String role, String status) {
+
+        User user = new User(idUser, username, "dummy", role);
+        user.password = passwordHash;
+        user.status = status;
+        return user;
     }
 
     // Getter
@@ -29,6 +41,10 @@ public class User {
         return username;
     }
 
+    /**
+     * Mengembalikan hash password, bukan password plaintext.
+     * Gunakan PasswordUtil.cocok(password, hash) untuk verifikasi.
+     */
     public String getPassword() {
         return password;
     }
@@ -41,17 +57,31 @@ public class User {
         return status;
     }
 
-    // Mengubah status user
+    // Setter
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public void setPassword(String password) {
+        this.password = PasswordUtil.hash(password);
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
     public void setStatus(String status) {
         this.status = status;
     }
 
-    // Menampilkan data user
+    // Menampilkan data user (password tidak pernah ditampilkan)
     public void tampilkanUser() {
 
+        System.out.println("--------------------------------");
         System.out.println("ID User  : " + idUser);
         System.out.println("Username : " + username);
         System.out.println("Role     : " + role);
         System.out.println("Status   : " + status);
+        System.out.println("--------------------------------");
     }
 }

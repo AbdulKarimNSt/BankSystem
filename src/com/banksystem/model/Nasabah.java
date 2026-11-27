@@ -1,6 +1,12 @@
 package com.banksystem.model;
 
+import java.time.LocalDate;
+import java.util.regex.Pattern;
+
 public class Nasabah {
+
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private String idNasabah;
     private String nik;
@@ -9,15 +15,56 @@ public class Nasabah {
     private String noTelepon;
     private String email;
 
+    private StatusNasabah status;
+    private LocalDate tanggalDitutup;
+    private String keteranganPenutupan;
+
     public Nasabah(String idNasabah, String nik, String nama,
                    String alamat, String noTelepon, String email) {
 
-        this.idNasabah = idNasabah;
-        this.nik = nik;
-        this.nama = nama;
+        if (idNasabah == null || idNasabah.trim().isEmpty()) {
+            throw new IllegalArgumentException("ID nasabah wajib diisi!");
+        }
+
+        if (nik == null || nik.trim().isEmpty()) {
+            throw new IllegalArgumentException("NIK wajib diisi!");
+        }
+
+        if (nama == null || nama.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nama nasabah wajib diisi!");
+        }
+
+        this.idNasabah = idNasabah.trim();
+        this.nik = nik.trim();
+        this.nama = nama.trim();
         this.alamat = alamat;
         this.noTelepon = noTelepon;
-        this.email = email;
+        this.email = validasiEmail(email);
+        this.status = StatusNasabah.AKTIF;
+    }
+
+    private static String validasiEmail(String email) {
+        if (email == null || !EMAIL_PATTERN.matcher(email).matches()) {
+            throw new IllegalArgumentException(
+                    "Format email tidak valid! Contoh: nama@gmail.com"
+            );
+        }
+        return email.trim();
+    }
+
+    /** Membuat objek dari baris database tanpa memvalidasi ulang format. */
+    public static Nasabah dariDatabase(
+            String idNasabah, String nik, String nama, String alamat,
+            String noTelepon, String email, StatusNasabah status,
+            LocalDate tanggalDitutup, String keteranganPenutupan) {
+
+        Nasabah nasabah = new Nasabah(
+                idNasabah, nik, nama, alamat, noTelepon, email
+        );
+        nasabah.status = status;
+        nasabah.tanggalDitutup = tanggalDitutup;
+        nasabah.keteranganPenutupan = keteranganPenutupan;
+        return nasabah;
     }
 
     public String getIdNasabah() {
@@ -44,8 +91,35 @@ public class Nasabah {
         return email;
     }
 
+    public StatusNasabah getStatus() {
+        return status;
+    }
+
+    public LocalDate getTanggalDitutup() {
+        return tanggalDitutup;
+    }
+
+    public String getKeteranganPenutupan() {
+        return keteranganPenutupan;
+    }
+
+    public boolean isAktif() {
+        return status == StatusNasabah.AKTIF;
+    }
+
+    public boolean isDibekukan() {
+        return status == StatusNasabah.DIBEKUKAN;
+    }
+
+    public boolean isDitutup() {
+        return status == StatusNasabah.DITUTUP;
+    }
+
     public void setNama(String nama) {
-        this.nama = nama;
+        if (nama == null || nama.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nama nasabah wajib diisi!");
+        }
+        this.nama = nama.trim();
     }
 
     public void setAlamat(String alamat) {
@@ -57,7 +131,22 @@ public class Nasabah {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = validasiEmail(email);
+    }
+
+    public void setStatus(StatusNasabah status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Status nasabah tidak valid!");
+        }
+        this.status = status;
+    }
+
+    public void setTanggalDitutup(LocalDate tanggalDitutup) {
+        this.tanggalDitutup = tanggalDitutup;
+    }
+
+    public void setKeteranganPenutupan(String keteranganPenutupan) {
+        this.keteranganPenutupan = keteranganPenutupan;
     }
 
     public void tampilkanData() {
@@ -67,5 +156,11 @@ public class Nasabah {
         System.out.println("Alamat     : " + alamat);
         System.out.println("No Telepon : " + noTelepon);
         System.out.println("Email      : " + email);
+        System.out.println("Status     : " + status);
+
+        if (tanggalDitutup != null) {
+            System.out.println("Tgl Tutup  : " + tanggalDitutup);
+            System.out.println("Keterangan : " + keteranganPenutupan);
+        }
     }
 }

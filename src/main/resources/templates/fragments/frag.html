@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Fragmen Tampilan</title>
+</head>
+<body>
+
+<header th:fragment="header">
+    <nav>
+        <a class="brand" th:href="@{/dashboard}">BANK SYSTEM</a>
+        <a th:href="@{/dashboard}">Beranda</a>
+        <a th:href="@{/nasabah}">Nasabah</a>
+        <a th:href="@{/rekening}">Rekening</a>
+        <a th:href="@{/transaksi}">Transaksi</a>
+        <a th:href="@{/laporan}">Laporan</a>
+        <a th:if="${user != null and user.admin}" th:href="@{/user}">Pengguna</a>
+        <span class="user-info" th:if="${user != null}">
+            <span th:text="${user.username} + ' (' + ${user.role} + ')'">user</span>
+            <a th:href="@{/logout}">Logout</a>
+        </span>
+    </nav>
+</header>
+
+<div th:fragment="flash">
+    <div class="container" style="margin-top: 16px; margin-bottom: -12px;">
+        <div class="alert alert-sukses" th:if="${sukses}" th:text="${sukses}">Sukses</div>
+        <div class="alert alert-error" th:if="${error}" th:text="${error}">Error</div>
+    </div>
+</div>
+
+<footer th:fragment="footer">
+    Bank System &middot; Java Spring Boot + Thymeleaf + MySQL
+</footer>
+
+</body>
+</html>

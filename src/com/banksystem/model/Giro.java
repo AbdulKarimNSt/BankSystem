@@ -34,6 +34,25 @@ public class Giro extends Rekening {
         return sukuBunga;
     }
 
+    // Dipakai saat memuat data dari database
+    public void setBiayaAdministrasi(BigDecimal biayaAdministrasi) {
+        if (biayaAdministrasi != null) {
+            this.biayaAdministrasi = biayaAdministrasi;
+        }
+    }
+
+    public void setLimitTransaksi(BigDecimal limitTransaksi) {
+        if (limitTransaksi != null) {
+            this.limitTransaksi = limitTransaksi;
+        }
+    }
+
+    public void setSukuBunga(BigDecimal sukuBunga) {
+        if (sukuBunga != null) {
+            this.sukuBunga = sukuBunga;
+        }
+    }
+
     // Method tarik tunai
     @Override
     public boolean tarik(BigDecimal nominal) {
@@ -45,9 +64,9 @@ public class Giro extends Rekening {
             return false;
         }
 
-        if (!getStatus().equals("AKTIF")) {
+        if (getStatus() != StatusRekening.AKTIF) {
 
-            System.out.println("Rekening tidak aktif!");
+            System.out.println("Rekening " + getStatus() + " tidak dapat bertransaksi!");
             return false;
         }
 
@@ -86,8 +105,28 @@ public class Giro extends Rekening {
         return tarik(nominal);
     }
 
+    // Menambahkan bunga ke saldo
+    public BigDecimal aplikasikanBunga() {
+
+        if (getStatus() != StatusRekening.AKTIF) {
+            throw new IllegalStateException(
+                    "Rekening " + getStatus() + " tidak dapat diproses!"
+            );
+        }
+
+        BigDecimal bunga = hitungBunga();
+        tambahSaldo(bunga);
+        return bunga;
+    }
+
     // Method potong administrasi
     public void potongAdministrasi() {
+
+        if (getStatus() != StatusRekening.AKTIF) {
+            throw new IllegalStateException(
+                    "Rekening " + getStatus() + " tidak dapat diproses!"
+            );
+        }
 
         if (getSaldo().compareTo(biayaAdministrasi) >= 0) {
 

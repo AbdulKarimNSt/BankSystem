@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Data Nasabah - Bank System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <h1>Data Nasabah</h1>
+    <p class="subtitle">Total: <span th:text="${#lists.size(nasabahList)}">0</span> nasabah</p>
+
+    <div class="toolbar">
+        <a class="button" th:href="@{/nasabah/tambah}">+ Tambah Nasabah</a>
+    </div>
+
+    <div class="card">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>NIK</th>
+                    <th>Nama</th>
+                    <th>Telepon</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:if="${#lists.isEmpty(nasabahList)}">
+                    <td colspan="7" class="muted">Belum ada data nasabah.</td>
+                </tr>
+                <tr th:each="n : ${nasabahList}">
+                    <td th:text="${n.idNasabah}">N001</td>
+                    <td th:text="${n.nik}">...</td>
+                    <td th:text="${n.nama}">Nama</td>
+                    <td th:text="${n.noTelepon == null ? '-' : n.noTelepon}">-</td>
+                    <td th:text="${n.email}">email</td>
+                    <td>
+                        <span class="badge badge-aktif" th:if="${n.aktif}" th:text="${n.status}">AKTIF</span>
+                        <span class="badge badge-beku" th:if="${n.dibekukan}" th:text="${n.status}">DIBEKUKAN</span>
+                        <span class="badge badge-tutup" th:if="${n.ditutup}" th:text="${n.status}">DITUTUP</span>
+                    </td>
+                    <td>
+                        <a class="button button-small button-secondary"
+                           th:href="@{/nasabah/{nik}/detail(nik=${n.nik})}">Detail</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

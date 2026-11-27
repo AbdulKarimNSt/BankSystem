@@ -1,59 +1,220 @@
-
 package com.banksystem.service;
 
+import com.banksystem.db.UnitOfWork;
+import com.banksystem.model.Deposito;
+import com.banksystem.model.Giro;
 import com.banksystem.model.Rekening;
+import com.banksystem.model.StatusRekening;
+import com.banksystem.model.Tabungan;
 import com.banksystem.model.Transaksi;
+import com.banksystem.repository.RekeningRepository;
+import com.banksystem.repository.TransaksiRepository;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Service transaksi. Setiap operasi yang mengubah saldo dan riwayat
+ * dijalankan dalam satu UnitOfWork agar commit/rollback bersifat atomik.
+ * Konstruktor tanpa repository tetap dipakai pengujian lama (in-memory).
+ */
 public class TransaksiService {
 
     private List<Transaksi> daftarTransaksi;
     private int nomorTransaksi;
 
+    private final RekeningRepository rekeningRepo;
+    private final TransaksiRepository transaksiRepo;
+    private final Runnable pemulihRekening;
+
     public TransaksiService() {
-        daftarTransaksi = new ArrayList<>();
-        nomorTransaksi = 1;
+        this(null, null, null);
     }
 
-    // Mencatat transaksi
-    private void catatTransaksi(
+    public TransaksiService(
+            RekeningRepository rekeningRepo,
+            TransaksiRepository transaksiRepo,
+            Runnable pemulihRekening) {
+
+        this.rekeningRepo = rekeningRepo;
+        this.transaksiRepo = transaksiRepo;
+        this.pemulihRekening = pemulihRekening;
+        this.daftarTransaksi = new ArrayList<>();
+        this.nomorTransaksi = 1;
+
+        if (transaksiRepo != null) {
+            muatUlang();
+        }
+    }
+
+    private boolean dbMode() {
+        return transaksiRepo != null && rekeningRepo != null;
+    }
+
+    /** Memuat riwayat transaksi dari database. */
+    public final void muatUlang() {
+
+        if (transaksiRepo == null) {
+            return;
+        }
+
+        try (UnitOfWork uow = UnitOfWork.mulai()) {
+            daftarTransaksi = new ArrayList<>(
+                    transaksiRepo.findAll(uow.getConnection())
+            );
+            uow.commit();
+        } catch (SQLException e) {
+            System.out.println(
+                    "Peringatan: gagal memuat transaksi dari database: "
+                            + e.getMessage()
+            );
+        }
+    }
+
+    private void pulihkan() {
+        muatUlang();
+        if (pemulihRekening != null) {
+            pemulihRekening.run();
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Helpers pencatatan transaksi
+    // ---------------------------------------------------------------
+
+    private Transaksi catatTransaksiMemori(
             String jenis, BigDecimal nominal, String keterangan) {
 
         String id = String.format("TRX%04d", nomorTransaksi++);
+        Transaksi transaksi = new Transaksi(id, jenis, nominal, keterangan);
+        daftarTransaksi.add(transaksi);
+        return transaksi;
+    }
+
+    private void catatGagalMemori(
+            String jenis, BigDecimal nominal, String keterangan, String alasan) {
+
+        BigDecimal nominalDicatat =
+                nominal == null ? BigDecimal.ZERO : nominal;
+
+        Transaksi transaksi = catatTransaksiMemori(
+                jenis,
+                nominalDicatat,
+                keterangan + " | GAGAL: " + alasan
+        );
+        transaksi.setStatus("GAGAL");
+    }
+
+    /** Menulis transaksi pada koneksi yang sama dengan perubahan saldo. */
+    private Transaksi tulisTransaksi(
+            Connection conn,
+            String jenis,
+            BigDecimal nominal,
+            String keterangan) throws SQLException {
 
         Transaksi transaksi = new Transaksi(
-                id, jenis, nominal, keterangan
+                "TMP", jenis, nominal == null ? BigDecimal.ZERO : nominal,
+                keterangan
         );
 
+        long id = transaksiRepo.save(conn, transaksi);
+        if (id <= 0) {
+            throw new SQLException("Primary key transaksi tidak dibuat!");
+        }
+
+        transaksi.setIdDatabase(id);
+        String idText = String.format("TRX%04d", id);
+        transaksi.setIdTransaksi(idText);
+        transaksiRepo.updateIdTransaksi(conn, id, idText);
+
         daftarTransaksi.add(transaksi);
+        return transaksi;
     }
+
+    /** Mencatat transaksi gagal untuk keperluan audit. */
+    private void catatGagal(
+            String jenis, BigDecimal nominal, String keterangan, String alasan) {
+
+        if (!dbMode()) {
+            catatGagalMemori(jenis, nominal, keterangan, alasan);
+            return;
+        }
+
+        try (UnitOfWork uow = UnitOfWork.mulai()) {
+            Transaksi transaksi = new Transaksi(
+                    "TMP",
+                    jenis,
+                    nominal == null ? BigDecimal.ZERO : nominal,
+                    keterangan + " | GAGAL: " + alasan
+            );
+            transaksi.setStatus("GAGAL");
+
+            long id = transaksiRepo.save(uow.getConnection(), transaksi);
+            transaksi.setIdDatabase(id);
+            String idText = String.format("TRX%04d", id);
+            transaksi.setIdTransaksi(idText);
+            transaksiRepo.updateIdTransaksi(uow.getConnection(), id, idText);
+
+            daftarTransaksi.add(transaksi);
+            uow.commit();
+
+        } catch (SQLException e) {
+            System.out.println(
+                    "Peringatan: gagal mencatat transaksi gagal: "
+                            + e.getMessage()
+            );
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Operasi bank
+    // ---------------------------------------------------------------
 
     // Setoran tunai
     public boolean setor(Rekening rekening, BigDecimal nominal) {
 
         if (rekening == null || nominal == null ||
                 nominal.compareTo(BigDecimal.ZERO) <= 0) {
-
             System.out.println("Data setoran tidak valid!");
+            catatGagal("SETORAN", nominal, "-", "data tidak valid");
             return false;
         }
 
-        try {
+        String keterangan =
+                "Setoran ke rekening " + rekening.getNomorRekening();
+
+        if (!dbMode()) {
+            try {
+                rekening.setor(nominal);
+                catatTransaksiMemori("SETORAN", nominal, keterangan);
+                return true;
+
+            } catch (RuntimeException e) {
+                System.out.println("Setoran gagal: " + e.getMessage());
+                catatGagalMemori(
+                        "SETORAN", nominal, keterangan, e.getMessage()
+                );
+                return false;
+            }
+        }
+
+        try (UnitOfWork uow = UnitOfWork.mulai()) {
             rekening.setor(nominal);
-
-            catatTransaksi(
-                    "SETORAN",
-                    nominal,
-                    "Setoran ke rekening " + rekening.getNomorRekening()
+            rekeningRepo.update(uow.getConnection(), rekening);
+            tulisTransaksi(
+                    uow.getConnection(), "SETORAN", nominal, keterangan
             );
-
+            uow.commit();
             return true;
 
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | SQLException e) {
             System.out.println("Setoran gagal: " + e.getMessage());
+            pulihkan();
+            catatGagal("SETORAN", nominal, keterangan, e.getMessage());
             return false;
         }
     }
@@ -63,28 +224,56 @@ public class TransaksiService {
 
         if (rekening == null || nominal == null ||
                 nominal.compareTo(BigDecimal.ZERO) <= 0) {
-
             System.out.println("Data penarikan tidak valid!");
+            catatGagal("PENARIKAN", nominal, "-", "data tidak valid");
             return false;
         }
 
-        try {
+        String keterangan =
+                "Penarikan dari rekening " + rekening.getNomorRekening();
+
+        if (!dbMode()) {
+            try {
+                boolean berhasil = rekening.tarik(nominal);
+
+                if (!berhasil) {
+                    catatGagalMemori(
+                            "PENARIKAN", nominal, keterangan,
+                            "penarikan ditolak rekening"
+                    );
+                    return false;
+                }
+
+                catatTransaksiMemori("PENARIKAN", nominal, keterangan);
+                return true;
+
+            } catch (RuntimeException e) {
+                System.out.println("Penarikan gagal: " + e.getMessage());
+                catatGagalMemori(
+                        "PENARIKAN", nominal, keterangan, e.getMessage()
+                );
+                return false;
+            }
+        }
+
+        try (UnitOfWork uow = UnitOfWork.mulai()) {
             boolean berhasil = rekening.tarik(nominal);
 
             if (!berhasil) {
-                return false;
+                throw new IllegalStateException("penarikan ditolak rekening");
             }
 
-            catatTransaksi(
-                    "PENARIKAN",
-                    nominal,
-                    "Penarikan dari rekening " + rekening.getNomorRekening()
+            rekeningRepo.update(uow.getConnection(), rekening);
+            tulisTransaksi(
+                    uow.getConnection(), "PENARIKAN", nominal, keterangan
             );
-
+            uow.commit();
             return true;
 
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | SQLException e) {
             System.out.println("Penarikan gagal: " + e.getMessage());
+            pulihkan();
+            catatGagal("PENARIKAN", nominal, keterangan, e.getMessage());
             return false;
         }
     }
@@ -95,61 +284,525 @@ public class TransaksiService {
             Rekening penerima,
             BigDecimal nominal) {
 
+        String keterangan = "-";
+
+        if (pengirim != null && penerima != null) {
+            keterangan = "Dari rekening " + pengirim.getNomorRekening()
+                    + " ke rekening " + penerima.getNomorRekening();
+        }
+
         if (pengirim == null || penerima == null || nominal == null) {
             System.out.println("Data transfer tidak valid!");
+            catatGagal("TRANSFER", nominal, keterangan, "data tidak valid");
             return false;
         }
 
         if (pengirim == penerima ||
                 pengirim.getNomorRekening().equals(
                         penerima.getNomorRekening())) {
-
             System.out.println("Rekening tujuan tidak boleh sama!");
+            catatGagal(
+                    "TRANSFER", nominal, keterangan, "rekening tujuan sama"
+            );
             return false;
         }
 
         if (nominal.compareTo(BigDecimal.ZERO) <= 0) {
             System.out.println("Nominal transfer harus lebih dari 0!");
+            catatGagal(
+                    "TRANSFER", nominal, keterangan, "nominal tidak valid"
+            );
             return false;
         }
 
-        try {
-            // Mengurangi saldo pengirim
-            pengirim.kirimSaldo(nominal);
-
+        if (!dbMode()) {
             try {
-                // Menambahkan saldo penerima
-                penerima.terimaSaldo(nominal);
+                pengirim.kirimSaldo(nominal);
+
+                try {
+                    penerima.terimaSaldo(nominal);
+                } catch (RuntimeException e) {
+                    pengirim.terimaSaldo(nominal);
+                    throw e;
+                }
+
+                catatTransaksiMemori(
+                        "TRANSFER KELUAR", nominal, keterangan
+                );
+                catatTransaksiMemori(
+                        "TRANSFER MASUK", nominal, keterangan
+                );
+
+                System.out.println("Transfer berhasil!");
+                return true;
 
             } catch (RuntimeException e) {
-                // Mengembalikan saldo jika transfer gagal
-                pengirim.terimaSaldo(nominal);
-                throw e;
+                System.out.println("Transfer gagal: " + e.getMessage());
+                catatGagalMemori(
+                        "TRANSFER", nominal, keterangan, e.getMessage()
+                );
+                return false;
             }
+        }
 
-            // Mencatat transaksi keluar
-            catatTransaksi(
-                    "TRANSFER KELUAR",
-                    nominal,
-                    "Dari rekening " + pengirim.getNomorRekening()
-                            + " ke rekening " + penerima.getNomorRekening()
-            );
+        try (UnitOfWork uow = UnitOfWork.mulai()) {
+            Connection conn = uow.getConnection();
 
-            // Mencatat transaksi masuk
-            catatTransaksi(
-                    "TRANSFER MASUK",
-                    nominal,
-                    "Dari rekening " + pengirim.getNomorRekening()
-                            + " ke rekening " + penerima.getNomorRekening()
-            );
+            pengirim.kirimSaldo(nominal);
+            penerima.terimaSaldo(nominal);
 
+            rekeningRepo.update(conn, pengirim);
+            rekeningRepo.update(conn, penerima);
+
+            tulisTransaksi(conn, "TRANSFER KELUAR", nominal, keterangan);
+            tulisTransaksi(conn, "TRANSFER MASUK", nominal, keterangan);
+
+            uow.commit();
             System.out.println("Transfer berhasil!");
             return true;
 
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | SQLException e) {
             System.out.println("Transfer gagal: " + e.getMessage());
+            pulihkan();
+            catatGagal("TRANSFER", nominal, keterangan, e.getMessage());
             return false;
         }
+    }
+
+    // Pencairan deposito menggunakan tanggal sebenarnya
+    public boolean cairkanDeposito(
+            Deposito deposito,
+            Rekening penerima) {
+
+        return cairkanDeposito(deposito, penerima, LocalDate.now());
+    }
+
+    // Pencairan deposito menggunakan tanggal simulasi
+    public boolean cairkanDeposito(
+            Deposito deposito,
+            Rekening penerima,
+            LocalDate tanggalPencairan) {
+
+        String keterangan = "-";
+
+        if (deposito != null && penerima != null) {
+            keterangan = "Pencairan deposito rekening "
+                    + deposito.getNomorRekening() + " ke rekening "
+                    + penerima.getNomorRekening();
+        }
+
+        if (deposito == null || penerima == null ||
+                tanggalPencairan == null) {
+            System.out.println("Data pencairan tidak valid!");
+            catatGagal(
+                    "PENCAIRAN DEPOSITO", null, keterangan, "data tidak valid"
+            );
+            return false;
+        }
+
+        // Tujuan hanya boleh Tabungan atau Giro
+        if (!(penerima instanceof Tabungan) &&
+                !(penerima instanceof Giro)) {
+            System.out.println("Rekening tujuan harus Tabungan atau Giro!");
+            catatGagal(
+                    "PENCAIRAN DEPOSITO", null, keterangan,
+                    "jenis rekening tujuan"
+            );
+            return false;
+        }
+
+        // Rekening tujuan tidak boleh sama dengan deposito
+        if (deposito == penerima ||
+                deposito.getNomorRekening().equals(
+                        penerima.getNomorRekening())) {
+            System.out.println(
+                    "Rekening tujuan tidak boleh sama dengan deposito!"
+            );
+            catatGagal(
+                    "PENCAIRAN DEPOSITO", null, keterangan, "rekening sama"
+            );
+            return false;
+        }
+
+        // Rekening tujuan harus aktif
+        if (penerima.getStatus() != StatusRekening.AKTIF) {
+            System.out.println("Rekening tujuan tidak aktif!");
+            catatGagal(
+                    "PENCAIRAN DEPOSITO", null, keterangan, "tujuan tidak aktif"
+            );
+            return false;
+        }
+
+        // Deposito tidak boleh dicairkan dua kali
+        if (deposito.isSudahDicairkan()) {
+            System.out.println("Deposito sudah pernah dicairkan!");
+            catatGagal(
+                    "PENCAIRAN DEPOSITO", null, keterangan, "sudah dicairkan"
+            );
+            return false;
+        }
+
+        // Deposito beku/ditutup harus lewat menu Pemindahan Dana Beku
+        if (deposito.getStatus() != StatusRekening.AKTIF) {
+            System.out.println(
+                    "Deposito berstatus " + deposito.getStatus()
+                    + "! Gunakan menu Pemindahan Dana Beku."
+            );
+            catatGagal(
+                    "PENCAIRAN DEPOSITO", null, keterangan,
+                    "deposito " + deposito.getStatus()
+            );
+            return false;
+        }
+
+        // Periksa tanggal simulasi
+        if (tanggalPencairan.isBefore(
+                deposito.getTanggalJatuhTempo())) {
+            System.out.println("Deposito belum jatuh tempo!");
+            catatGagal(
+                    "PENCAIRAN DEPOSITO", null, keterangan, "belum jatuh tempo"
+            );
+            return false;
+        }
+
+        BigDecimal pokok = deposito.getNominalDeposito();
+        BigDecimal bunga = deposito.hitungBunga();
+        BigDecimal hasilPencairan = deposito.hitungTotalPencairan();
+
+        if (hasilPencairan.compareTo(BigDecimal.ZERO) <= 0) {
+            System.out.println("Nominal pencairan tidak valid!");
+            catatGagal(
+                    "PENCAIRAN DEPOSITO", hasilPencairan, keterangan,
+                    "nominal tidak valid"
+            );
+            return false;
+        }
+
+        if (!dbMode()) {
+            try {
+                penerima.terimaSaldo(hasilPencairan);
+                hasilPencairan = deposito.cairkan(tanggalPencairan, false);
+
+                if (hasilPencairan.compareTo(BigDecimal.ZERO) <= 0) {
+                    penerima.kirimSaldo(
+                            deposito.hitungTotalPencairan()
+                    );
+                    System.out.println("Pencairan deposito gagal!");
+                    catatGagalMemori(
+                            "PENCAIRAN DEPOSITO",
+                            deposito.hitungTotalPencairan(),
+                            keterangan, "pencairan deposito gagal"
+                    );
+                    return false;
+                }
+
+                catatTransaksiMemori(
+                        "PENCAIRAN DEPOSITO",
+                        hasilPencairan,
+                        keterangan + " pada tanggal " + tanggalPencairan
+                );
+                tampilkanDetailPencairan(
+                        pokok, bunga, hasilPencairan,
+                        tanggalPencairan, penerima
+                );
+                return true;
+
+            } catch (RuntimeException e) {
+                System.out.println(
+                        "Pencairan deposito gagal: " + e.getMessage()
+                );
+                catatGagalMemori(
+                        "PENCAIRAN DEPOSITO", null, keterangan, e.getMessage()
+                );
+                return false;
+            }
+        }
+
+        try (UnitOfWork uow = UnitOfWork.mulai()) {
+            Connection conn = uow.getConnection();
+
+            penerima.terimaSaldo(hasilPencairan);
+            BigDecimal hasil = deposito.cairkan(tanggalPencairan, false);
+
+            if (hasil.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalStateException("pencairan deposito gagal");
+            }
+
+            rekeningRepo.update(conn, penerima);
+            rekeningRepo.update(conn, deposito);
+
+            tulisTransaksi(
+                    conn,
+                    "PENCAIRAN DEPOSITO",
+                    hasil,
+                    keterangan + " pada tanggal " + tanggalPencairan
+            );
+
+            uow.commit();
+            tampilkanDetailPencairan(
+                    pokok, bunga, hasil, tanggalPencairan, penerima
+            );
+            return true;
+
+        } catch (RuntimeException | SQLException e) {
+            System.out.println("Pencairan deposito gagal: " + e.getMessage());
+            pulihkan();
+            catatGagal(
+                    "PENCAIRAN DEPOSITO", null, keterangan, e.getMessage()
+            );
+            return false;
+        }
+    }
+
+    private void tampilkanDetailPencairan(
+            BigDecimal pokok, BigDecimal bunga, BigDecimal hasil,
+            LocalDate tanggal, Rekening penerima) {
+
+        System.out.println("\n================================");
+        System.out.println("   PENCAIRAN DEPOSITO BERHASIL");
+        System.out.println("================================");
+        System.out.println("Pokok Deposito : Rp" + pokok);
+        System.out.println("Bunga          : Rp" + bunga);
+        System.out.println("Total Cair     : Rp" + hasil);
+        System.out.println("Tanggal Cair   : " + tanggal);
+        System.out.println("Rekening Tujuan: " + penerima.getNomorRekening());
+        System.out.println("================================");
+    }
+
+    /**
+     * Memindahkan seluruh dana rekening DIBEKUKAN ke rekening tujuan AKTIF.
+     * Prosedur ini sengaja melewati pengecekan status AKTIF pada sumber,
+     * tetapi wajib dicatat sebagai transaksi.
+     */
+    public boolean pindahkanDanaBeku(
+            Rekening sumber, Rekening tujuan) {
+
+        String keterangan = "-";
+
+        if (sumber != null && tujuan != null) {
+            keterangan = "Pemindahan dana beku dari rekening "
+                    + sumber.getNomorRekening() + " ke rekening "
+                    + tujuan.getNomorRekening();
+        }
+
+        if (sumber == null || tujuan == null) {
+            System.out.println("Data pemindahan tidak valid!");
+            catatGagal(
+                    "PEMINDAHAN DANA BEKU", null, keterangan, "data tidak valid"
+            );
+            return false;
+        }
+
+        if (!sumber.isDibekukan()) {
+            System.out.println("Rekening sumber tidak dalam kondisi DIBEKUKAN!");
+            catatGagal(
+                    "PEMINDAHAN DANA BEKU", null, keterangan, "sumber tidak beku"
+            );
+            return false;
+        }
+
+        if (tujuan.getStatus() != StatusRekening.AKTIF) {
+            System.out.println("Rekening tujuan tidak aktif!");
+            catatGagal(
+                    "PEMINDAHAN DANA BEKU", null, keterangan, "tujuan tidak aktif"
+            );
+            return false;
+        }
+
+        if (!(tujuan instanceof Tabungan) && !(tujuan instanceof Giro)) {
+            System.out.println("Rekening tujuan harus Tabungan atau Giro!");
+            catatGagal(
+                    "PEMINDAHAN DANA BEKU", null, keterangan, "jenis tujuan"
+            );
+            return false;
+        }
+
+        if (!dbMode()) {
+            try {
+                BigDecimal nominal = sumber.pindahkanDanaBekuKe(tujuan);
+                catatTransaksiMemori(
+                        "PEMINDAHAN DANA BEKU", nominal, keterangan
+                );
+                tampilkanDetailPemindahan(sumber, tujuan, nominal);
+                return true;
+
+            } catch (RuntimeException e) {
+                System.out.println(
+                        "Pemindahan dana beku gagal: " + e.getMessage()
+                );
+                catatGagalMemori(
+                        "PEMINDAHAN DANA BEKU", null, keterangan, e.getMessage()
+                );
+                return false;
+            }
+        }
+
+        try (UnitOfWork uow = UnitOfWork.mulai()) {
+            Connection conn = uow.getConnection();
+
+            BigDecimal nominal = sumber.pindahkanDanaBekuKe(tujuan);
+
+            rekeningRepo.update(conn, sumber);
+            rekeningRepo.update(conn, tujuan);
+            tulisTransaksi(
+                    conn, "PEMINDAHAN DANA BEKU", nominal, keterangan
+            );
+
+            uow.commit();
+            tampilkanDetailPemindahan(sumber, tujuan, nominal);
+            return true;
+
+        } catch (RuntimeException | SQLException e) {
+            System.out.println("Pemindahan dana beku gagal: " + e.getMessage());
+            pulihkan();
+            catatGagal(
+                    "PEMINDAHAN DANA BEKU", null, keterangan, e.getMessage()
+            );
+            return false;
+        }
+    }
+
+    private void tampilkanDetailPemindahan(
+            Rekening sumber, Rekening tujuan, BigDecimal nominal) {
+
+        System.out.println("\n================================");
+        System.out.println("  PEMINDAHAN DANA BEKU BERHASIL");
+        System.out.println("================================");
+        System.out.println("Rekening Sumber : " + sumber.getNomorRekening());
+        System.out.println("Rekening Tujuan : " + tujuan.getNomorRekening());
+        System.out.println("Nominal         : Rp" + nominal);
+        System.out.println("Status Sumber   : " + sumber.getStatus());
+        System.out.println("================================");
+    }
+
+    // Proses bunga dan biaya administrasi bulanan
+    public boolean prosesBungaDanAdministrasi(Rekening rekening) {
+
+        if (rekening == null ||
+                rekening.getStatus() != StatusRekening.AKTIF) {
+            System.out.println("Rekening tidak aktif!");
+            return false;
+        }
+
+        if (!(rekening instanceof Tabungan) &&
+                !(rekening instanceof Giro)) {
+            System.out.println(
+                    "Proses bunga hanya untuk Tabungan atau Giro!"
+            );
+            return false;
+        }
+
+        String namaRekening = rekening.getNomorRekening();
+
+        if (!dbMode()) {
+            try {
+                BigDecimal bunga;
+                BigDecimal biaya;
+
+                if (rekening instanceof Tabungan) {
+                    Tabungan tabungan = (Tabungan) rekening;
+                    bunga = tabungan.aplikasikanBunga();
+                    biaya = tabungan.getBiayaAdministrasi();
+
+                    catatTransaksiMemori(
+                            "BUNGA TABUNGAN", bunga,
+                            "Bunga rekening " + namaRekening
+                    );
+
+                    if (tabungan.getSaldo().compareTo(biaya) >= 0) {
+                        tabungan.potongAdministrasi();
+                        catatTransaksiMemori(
+                                "ADMINISTRASI", biaya,
+                                "Biaya administrasi rekening " + namaRekening
+                        );
+                    }
+
+                } else {
+                    Giro giro = (Giro) rekening;
+                    bunga = giro.aplikasikanBunga();
+                    biaya = giro.getBiayaAdministrasi();
+
+                    catatTransaksiMemori(
+                            "BUNGA GIRO", bunga,
+                            "Bunga rekening " + namaRekening
+                    );
+
+                    if (giro.getSaldo().compareTo(biaya) >= 0) {
+                        giro.potongAdministrasi();
+                        catatTransaksiMemori(
+                                "ADMINISTRASI", biaya,
+                                "Biaya administrasi rekening " + namaRekening
+                        );
+                    }
+                }
+
+                tampilkanDetailBunga(bunga, rekening.getSaldo());
+                return true;
+
+            } catch (RuntimeException e) {
+                System.out.println("Proses bunga gagal: " + e.getMessage());
+                return false;
+            }
+        }
+
+        try (UnitOfWork uow = UnitOfWork.mulai()) {
+            Connection conn = uow.getConnection();
+            BigDecimal bunga;
+
+            if (rekening instanceof Tabungan) {
+                Tabungan tabungan = (Tabungan) rekening;
+                bunga = tabungan.aplikasikanBunga();
+
+                tulisTransaksi(
+                        conn, "BUNGA TABUNGAN", bunga,
+                        "Bunga rekening " + namaRekening
+                );
+
+                BigDecimal biaya = tabungan.getBiayaAdministrasi();
+                if (tabungan.getSaldo().compareTo(biaya) >= 0) {
+                    tabungan.potongAdministrasi();
+                    tulisTransaksi(
+                            conn, "ADMINISTRASI", biaya,
+                            "Biaya administrasi rekening " + namaRekening
+                    );
+                }
+
+            } else {
+                Giro giro = (Giro) rekening;
+                bunga = giro.aplikasikanBunga();
+
+                tulisTransaksi(
+                        conn, "BUNGA GIRO", bunga,
+                        "Bunga rekening " + namaRekening
+                );
+
+                BigDecimal biaya = giro.getBiayaAdministrasi();
+                if (giro.getSaldo().compareTo(biaya) >= 0) {
+                    giro.potongAdministrasi();
+                    tulisTransaksi(
+                            conn, "ADMINISTRASI", biaya,
+                            "Biaya administrasi rekening " + namaRekening
+                    );
+                }
+            }
+
+            rekeningRepo.update(conn, rekening);
+            uow.commit();
+
+            tampilkanDetailBunga(bunga, rekening.getSaldo());
+            return true;
+
+        } catch (RuntimeException | SQLException e) {
+            System.out.println("Proses bunga gagal: " + e.getMessage());
+            pulihkan();
+            return false;
+        }
+    }
+
+    private void tampilkanDetailBunga(BigDecimal bunga, BigDecimal saldo) {
+        System.out.println("Bunga & administrasi berhasil diproses.");
+        System.out.println("Bunga  : Rp" + bunga);
+        System.out.println("Saldo  : Rp" + saldo);
     }
 
     // Menampilkan seluruh riwayat transaksi
@@ -181,7 +834,7 @@ public class TransaksiService {
         }
 
         for (Transaksi transaksi : daftarTransaksi) {
-            if (transaksi.getIdTransaksi().equals(id)) {
+            if (transaksi.getIdTransaksi().equals(id.trim())) {
                 return transaksi;
             }
         }
@@ -189,12 +842,30 @@ public class TransaksiService {
         return null;
     }
 
-    // Menghitung jumlah seluruh transaksi
+    /** Riwayat transaksi untuk ditampilkan lapisan web (read-only). */
+    public List<Transaksi> getDaftarTransaksi() {
+        return java.util.Collections.unmodifiableList(daftarTransaksi);
+    }
+
+    // Menghitung jumlah transaksi
     public int getJumlahTransaksi() {
         return daftarTransaksi.size();
     }
 
-    // Menghitung total nominal seluruh transaksi
+    public int getJumlahTransaksiGagal() {
+
+        int jumlah = 0;
+
+        for (Transaksi transaksi : daftarTransaksi) {
+            if ("GAGAL".equals(transaksi.getStatus())) {
+                jumlah++;
+            }
+        }
+
+        return jumlah;
+    }
+
+    // Total nominal transaksi (dapat menghitung transfer dua kali)
     public BigDecimal getTotalNominalTransaksi() {
 
         BigDecimal total = BigDecimal.ZERO;
@@ -206,13 +877,29 @@ public class TransaksiService {
         return total;
     }
 
-    // Menghitung transaksi berdasarkan jenis
+    // Total nominal berdasarkan jenis (hanya transaksi BERHASIL)
+    public BigDecimal getTotalNominalBerdasarkanJenis(String jenis) {
+
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (Transaksi transaksi : daftarTransaksi) {
+            if ("BERHASIL".equals(transaksi.getStatus())
+                    && transaksi.getJenisTransaksi().equalsIgnoreCase(jenis)) {
+                total = total.add(transaksi.getNominal());
+            }
+        }
+
+        return total;
+    }
+
+    // Menghitung transaksi berhasil berdasarkan jenis
     public int getJumlahTransaksiBerdasarkanJenis(String jenis) {
 
         int jumlah = 0;
 
         for (Transaksi transaksi : daftarTransaksi) {
-            if (transaksi.getJenisTransaksi().equalsIgnoreCase(jenis)) {
+            if ("BERHASIL".equals(transaksi.getStatus())
+                    && transaksi.getJenisTransaksi().equalsIgnoreCase(jenis)) {
                 jumlah++;
             }
         }

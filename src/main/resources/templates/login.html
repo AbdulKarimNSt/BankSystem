@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login - Bank System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="login-wrapper">
+    <div class="login-box">
+        <h1>BANK SYSTEM</h1>
+        <p class="subtitle">Silakan masuk untuk melanjutkan</p>
+
+        <div class="alert alert-error" th:if="${error}" th:text="${error}">Error</div>
+        <div class="alert alert-sukses" th:if="${sukses}" th:text="${sukses}">Sukses</div>
+
+        <form th:action="@{/login}" method="post">
+            <div>
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username"
+                       placeholder="admin / petugas" required autofocus>
+            </div>
+            <div>
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password"
+                       placeholder="Masukkan password" required>
+            </div>
+            <button type="submit">Masuk</button>
+        </form>
+
+        <p class="muted" style="margin-top: 20px; text-align: center;">
+            Akun default: admin/admin123 &middot; petugas/petugas123
+        </p>
+    </div>
+</div>
+
+</body>
+</html>

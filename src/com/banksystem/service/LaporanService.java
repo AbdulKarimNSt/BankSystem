@@ -1,4 +1,3 @@
-
 package com.banksystem.service;
 
 import java.math.BigDecimal;
@@ -28,6 +27,12 @@ public class LaporanService {
 
         System.out.println("Jumlah Nasabah       : "
                 + nasabahService.getJumlahNasabah());
+        System.out.println("  - Aktif            : "
+                + nasabahService.getJumlahNasabahAktif());
+        System.out.println("  - Dibekukan        : "
+                + nasabahService.getJumlahNasabahBeku());
+        System.out.println("  - Ditutup          : "
+                + nasabahService.getJumlahNasabahDitutup());
 
         System.out.println("Jumlah Rekening      : "
                 + rekeningService.getJumlahRekening());
@@ -35,27 +40,51 @@ public class LaporanService {
         System.out.println("Total Saldo Nasabah  : Rp"
                 + rekeningService.getTotalSaldo());
 
+        System.out.println("Total Saldo Beku     : Rp"
+                + rekeningService.getTotalSaldoBeku());
+
         System.out.println("Jumlah Transaksi     : "
                 + transaksiService.getJumlahTransaksi());
 
-        System.out.println("Total Nominal Catatan: Rp"
-                + transaksiService.getTotalNominalTransaksi());
+        System.out.println("Jumlah Transaksi Gagal: "
+                + transaksiService.getJumlahTransaksiGagal());
 
         System.out.println("----------------------------------");
-        System.out.println("RINCIAN JENIS TRANSAKSI");
+        System.out.println("RINCIAN JENIS TRANSAKSI (BERHASIL)");
 
-        System.out.println("Setoran          : "
-                + transaksiService.getJumlahTransaksiBerdasarkanJenis("SETORAN"));
+        tampilkanBaris("Setoran", "SETORAN");
+        tampilkanBaris("Penarikan", "PENARIKAN");
+        tampilkanBaris("Transfer Keluar", "TRANSFER KELUAR");
+        tampilkanBaris("Transfer Masuk", "TRANSFER MASUK");
+        tampilkanBaris("Pencairan Deposito", "PENCAIRAN DEPOSITO");
+        tampilkanBaris("Pemindahan Dana Beku", "PEMINDAHAN DANA BEKU");
+        tampilkanBaris("Bunga Tabungan", "BUNGA TABUNGAN");
+        tampilkanBaris("Bunga Giro", "BUNGA GIRO");
+        tampilkanBaris("Administrasi", "ADMINISTRASI");
 
-        System.out.println("Penarikan        : "
-                + transaksiService.getJumlahTransaksiBerdasarkanJenis("PENARIKAN"));
+        BigDecimal penerimaan =
+                transaksiService.getTotalNominalBerdasarkanJenis("SETORAN")
+                .add(transaksiService.getTotalNominalBerdasarkanJenis("TRANSFER MASUK"))
+                .add(transaksiService.getTotalNominalBerdasarkanJenis("PENCAIRAN DEPOSITO"))
+                .add(transaksiService.getTotalNominalBerdasarkanJenis("PEMINDAHAN DANA BEKU"))
+                .add(transaksiService.getTotalNominalBerdasarkanJenis("BUNGA TABUNGAN"))
+                .add(transaksiService.getTotalNominalBerdasarkanJenis("BUNGA GIRO"));
 
-        System.out.println("Transfer Keluar  : "
-                + transaksiService.getJumlahTransaksiBerdasarkanJenis("TRANSFER KELUAR"));
+        BigDecimal pengeluaran =
+                transaksiService.getTotalNominalBerdasarkanJenis("PENARIKAN")
+                .add(transaksiService.getTotalNominalBerdasarkanJenis("TRANSFER KELUAR"))
+                .add(transaksiService.getTotalNominalBerdasarkanJenis("ADMINISTRASI"));
 
-        System.out.println("Transfer Masuk   : "
-                + transaksiService.getJumlahTransaksiBerdasarkanJenis("TRANSFER MASUK"));
-
+        System.out.println("----------------------------------");
+        System.out.println("Total Nominal Penerimaan: Rp" + penerimaan);
+        System.out.println("Total Nominal Pengeluaran: Rp" + pengeluaran);
         System.out.println("==================================");
+    }
+
+    private void tampilkanBaris(String label, String jenis) {
+        System.out.println(label + " : "
+                + transaksiService.getJumlahTransaksiBerdasarkanJenis(jenis)
+                + " (Rp" + transaksiService.getTotalNominalBerdasarkanJenis(jenis)
+                + ")");
     }
 }

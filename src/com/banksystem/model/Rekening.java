@@ -8,35 +8,59 @@ import java.time.LocalDate;
 
 public abstract class Rekening implements Transaksiable, Bungaable {
 
+    private long idDatabase;
     private String nomorRekening;
     private BigDecimal saldo;
-    private String status;
+    private StatusRekening status;
     private LocalDate tanggalPembukaan;
     private Nasabah nasabah;
 
     public Rekening(String nomorRekening, BigDecimal saldoAwal,
                     Nasabah nasabah) {
 
+        if (nomorRekening == null || nomorRekening.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nomor rekening tidak valid!");
+        }
+
         if (saldoAwal == null || saldoAwal.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Saldo awal tidak valid!");
+        }
+
+        if (nasabah == null) {
+            throw new IllegalArgumentException("Data nasabah tidak boleh kosong!");
         }
 
         this.nomorRekening = nomorRekening;
         this.saldo = saldoAwal;
         this.nasabah = nasabah;
-        this.status = "AKTIF";
+        this.status = StatusRekening.AKTIF;
         this.tanggalPembukaan = LocalDate.now();
     }
 
+    // Getter
     public String getNomorRekening() {
         return nomorRekening;
+    }
+
+    /** Jenis rekening untuk ditampilkan lapisan web. */
+    public String getJenis() {
+        if (this instanceof Tabungan) {
+            return "TABUNGAN";
+        }
+        if (this instanceof Giro) {
+            return "GIRO";
+        }
+        if (this instanceof Deposito) {
+            return "DEPOSITO";
+        }
+        return "REKENING";
     }
 
     public BigDecimal getSaldo() {
         return saldo;
     }
 
-    public String getStatus() {
+    public StatusRekening getStatus() {
         return status;
     }
 
@@ -48,69 +72,227 @@ public abstract class Rekening implements Transaksiable, Bungaable {
         return nasabah;
     }
 
+    public long getIdDatabase() {
+        return idDatabase;
+    }
+
+    // Dipakai lapisan database setelah primary key dibuat MySQL
+    public void setIdDatabase(long idDatabase) {
+        this.idDatabase = idDatabase;
+    }
+
+    public void setNomorRekening(String nomorRekening) {
+        if (nomorRekening == null || nomorRekening.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nomor rekening tidak valid!");
+        }
+        this.nomorRekening = nomorRekening;
+    }
+
+    public void setSaldo(BigDecimal saldo) {
+        if (saldo == null || saldo.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Saldo tidak valid!");
+        }
+        this.saldo = saldo;
+    }
+
+    public void setStatus(StatusRekening status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Status rekening tidak valid!");
+        }
+        this.status = status;
+    }
+
+    public void setTanggalPembukaan(LocalDate tanggalPembukaan) {
+        if (tanggalPembukaan != null) {
+            this.tanggalPembukaan = tanggalPembukaan;
+        }
+    }
+
+    public boolean isAktif() {
+        return status == StatusRekening.AKTIF;
+    }
+
+    public boolean isDibekukan() {
+        return status == StatusRekening.DIBEKUKAN;
+    }
+
+    public boolean isDitutup() {
+        return status == StatusRekening.DITUTUP;
+    }
+
+    // Penjagaan status untuk transaksi biasa
+    protected void pastikanAktif() {
+        if (status != StatusRekening.AKTIF) {
+            throw new IllegalStateException(
+                    "Rekening " + status + " tidak dapat bertransaksi!"
+            );
+        }
+    }
+
+    // Proses setoran
     @Override
     public void setor(BigDecimal nominal) {
 
         if (nominal == null || nominal.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Nominal setoran harus lebih dari 0!");
+            throw new IllegalArgumentException(
+                    "Nominal setoran harus lebih dari 0!"
+            );
         }
 
-        if (!status.equals("AKTIF")) {
-            throw new IllegalStateException("Rekening tidak aktif!");
-        }
+        pastikanAktif();
 
         saldo = saldo.add(nominal);
 
         System.out.println("Setoran berhasil!");
     }
 
+    // Menambahkan saldo
     protected void tambahSaldo(BigDecimal nominal) {
         saldo = saldo.add(nominal);
     }
 
+    // Mengurangi saldo
     protected void kurangiSaldo(BigDecimal nominal) {
         saldo = saldo.subtract(nominal);
     }
 
+    protected void kosongkanSaldo() {
+        saldo = BigDecimal.ZERO;
+    }
+
+    // Pemeriksaan izin transfer biasa
+    protected boolean bolehTransfer() {
+        return true;
+    }
+
+    // Proses transfer keluar
     public void kirimSaldo(BigDecimal nominal) {
 
-    if (nominal == null ||
-        nominal.compareTo(BigDecimal.ZERO) <= 0) {
-        throw new IllegalArgumentException("Nominal transfer tidak valid!");
+        if (nominal == null ||
+            nominal.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(
+                    "Nominal transfer tidak valid!"
+            );
+        }
+
+        pastikanAktif();
+
+        if (!bolehTransfer()) {
+            throw new IllegalStateException(
+                    "Jenis rekening ini tidak dapat melakukan transfer biasa!"
+            );
+        }
+
+        if (saldo.compareTo(nominal) < 0) {
+            throw new IllegalArgumentException("Saldo tidak mencukupi!");
+        }
+
+        kurangiSaldo(nominal);
     }
 
-    if (!status.equals("AKTIF")) {
-        throw new IllegalStateException("Rekening pengirim tidak aktif!");
-    }
-
-    if (saldo.compareTo(nominal) < 0) {
-        throw new IllegalArgumentException("Saldo tidak mencukupi!");
-    }
-
-    kurangiSaldo(nominal);
-    }
-
+    // Proses transfer masuk
     public void terimaSaldo(BigDecimal nominal) {
 
-    if (nominal == null ||
-        nominal.compareTo(BigDecimal.ZERO) <= 0) {
-        throw new IllegalArgumentException("Nominal transfer tidak valid!");
+        if (nominal == null ||
+            nominal.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException(
+                    "Nominal transfer tidak valid!"
+            );
+        }
+
+        pastikanAktif();
+
+        tambahSaldo(nominal);
     }
 
-    if (!status.equals("AKTIF")) {
-        throw new IllegalStateException("Rekening penerima tidak aktif!");
+    // Nominal yang dipindahkan saat rekening dibekukan.
+    // Deposito meng-override ini agar bunga ikut ikut dipindahkan.
+    protected BigDecimal danaYangDipindahkan() {
+        return saldo;
     }
 
-    tambahSaldo(nominal);
+    // Persiapan sebelum dana dipindahkan.
+    // Subclass boleh meng-override untuk menandai kondisi khusus.
+    protected void persiapkanPemindahan() {
+        kosongkanSaldo();
     }
 
+    /**
+     * Prosedur administratif: memindahkan seluruh dana rekening yang DIBEKUKAN
+     * ke rekening tujuan yang AKTIF. Sengaja melewati pengecekan AKTIF pada
+     * rekening sumber, tetapi hanya boleh dipanggil lewat service.
+     */
+    public BigDecimal pindahkanDanaBekuKe(Rekening tujuan) {
 
+        if (status != StatusRekening.DIBEKUKAN) {
+            throw new IllegalStateException(
+                    "Hanya rekening DIBEKUKAN yang dapat dipindahkan!"
+            );
+        }
+
+        if (tujuan == null) {
+            throw new IllegalArgumentException("Rekening tujuan tidak valid!");
+        }
+
+        if (tujuan == this ||
+            nomorRekening.equals(tujuan.getNomorRekening())) {
+            throw new IllegalArgumentException(
+                    "Rekening tujuan tidak boleh sama!"
+            );
+        }
+
+        if (tujuan.status != StatusRekening.AKTIF) {
+            throw new IllegalStateException("Rekening tujuan tidak aktif!");
+        }
+
+        BigDecimal nominal = danaYangDipindahkan();
+
+        if (nominal.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalStateException(
+                    "Tidak ada dana yang dapat dipindahkan!"
+            );
+        }
+
+        persiapkanPemindahan();
+        tujuan.tambahSaldo(nominal);
+        tutup();
+
+        return nominal;
+    }
+
+    // Mengaktifkan kembali rekening yang dibekukan
     public void aktifkanRekening() {
-        status = "AKTIF";
+        if (status == StatusRekening.DITUTUP) {
+            throw new IllegalStateException(
+                    "Rekening yang sudah DITUTUP tidak dapat diaktifkan!"
+            );
+        }
+        status = StatusRekening.AKTIF;
     }
 
-    public void nonaktifkanRekening() {
-        status = "NONAKTIF";
+    // Membekukan rekening
+    public void bekukan() {
+        if (status == StatusRekening.DITUTUP) {
+            throw new IllegalStateException(
+                    "Rekening yang sudah DITUTUP tidak dapat dibekukan!"
+            );
+        }
+        status = StatusRekening.DIBEKUKAN;
+    }
+
+    // Menutup rekening. Saldo wajib nol.
+    public void tutup() {
+        if (status == StatusRekening.DITUTUP) {
+            return;
+        }
+
+        if (saldo.compareTo(BigDecimal.ZERO) != 0) {
+            throw new IllegalStateException(
+                    "Saldo harus 0 sebelum rekening ditutup!"
+            );
+        }
+
+        status = StatusRekening.DITUTUP;
     }
 
     @Override
@@ -119,6 +301,7 @@ public abstract class Rekening implements Transaksiable, Bungaable {
     @Override
     public abstract BigDecimal hitungBunga();
 
+    // Menampilkan informasi rekening
     public void tampilkanRekening() {
 
         System.out.println("Nomor Rekening : " + nomorRekening);

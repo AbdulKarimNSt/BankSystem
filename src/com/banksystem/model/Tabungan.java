@@ -35,6 +35,25 @@ public class Tabungan extends Rekening {
         return biayaAdministrasi;
     }
 
+    // Dipakai saat memuat data dari database
+    public void setSaldoMinimum(BigDecimal saldoMinimum) {
+        if (saldoMinimum != null) {
+            this.saldoMinimum = saldoMinimum;
+        }
+    }
+
+    public void setSukuBunga(BigDecimal sukuBunga) {
+        if (sukuBunga != null) {
+            this.sukuBunga = sukuBunga;
+        }
+    }
+
+    public void setBiayaAdministrasi(BigDecimal biayaAdministrasi) {
+        if (biayaAdministrasi != null) {
+            this.biayaAdministrasi = biayaAdministrasi;
+        }
+    }
+
     // Method tarik tunai
     @Override
     public boolean tarik(BigDecimal nominal) {
@@ -46,9 +65,9 @@ public class Tabungan extends Rekening {
             return false;
         }
 
-        if (!getStatus().equals("AKTIF")) {
+        if (getStatus() != StatusRekening.AKTIF) {
 
-            System.out.println("Rekening tidak aktif!");
+            System.out.println("Rekening " + getStatus() + " tidak dapat bertransaksi!");
             return false;
         }
 
@@ -77,8 +96,28 @@ public class Tabungan extends Rekening {
             .divide(new BigDecimal("12"), 2, RoundingMode.HALF_UP);
     }
 
+    // Menambahkan bunga ke saldo
+    public BigDecimal aplikasikanBunga() {
+
+        if (getStatus() != StatusRekening.AKTIF) {
+            throw new IllegalStateException(
+                    "Rekening " + getStatus() + " tidak dapat diproses!"
+            );
+        }
+
+        BigDecimal bunga = hitungBunga();
+        tambahSaldo(bunga);
+        return bunga;
+    }
+
     // Method biaya administrasi
     public void potongAdministrasi() {
+
+        if (getStatus() != StatusRekening.AKTIF) {
+            throw new IllegalStateException(
+                    "Rekening " + getStatus() + " tidak dapat diproses!"
+            );
+        }
 
         if (getSaldo().compareTo(biayaAdministrasi) >= 0) {
 

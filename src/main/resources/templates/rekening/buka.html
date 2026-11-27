@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Buka Rekening - Bank System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <h1>Buka Rekening Baru</h1>
+    <p class="subtitle">Nomor rekening dibuat otomatis oleh database (100000 + id).</p>
+
+    <div class="card">
+        <form th:action="@{/rekening/buka}" method="post">
+            <div class="form-grid">
+                <div>
+                    <label for="nik">Nasabah</label>
+                    <select id="nik" name="nik" required>
+                        <option value="">-- Pilih nasabah AKTIF --</option>
+                        <option th:each="n : ${nasabahList}"
+                                th:if="${n.aktif}"
+                                th:value="${n.nik}"
+                                th:text="${n.nik} + ' - ' + ${n.nama}">NIK - Nama</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="jenis">Jenis Rekening</label>
+                    <select id="jenis" name="jenis" required>
+                        <option value="TABUNGAN">Tabungan</option>
+                        <option value="GIRO">Giro</option>
+                        <option value="DEPOSITO">Deposito</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="saldoAwal">Saldo Awal (Rp)</label>
+                    <input type="number" id="saldoAwal" name="saldoAwal"
+                           min="0" step="0.01" value="0" required>
+                </div>
+                <div>
+                    <label for="tenor">Tenor Deposito (bulan)</label>
+                    <input type="number" id="tenor" name="tenor"
+                           min="1" step="1" value="1">
+                    <span class="muted">Hanya dipakai untuk Deposito.</span>
+                </div>
+            </div>
+
+            <div class="actions" style="margin-top: 8px;">
+                <button type="submit">Buka Rekening</button>
+                <a class="button button-secondary" th:href="@{/rekening}">Batal</a>
+            </div>
+        </form>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

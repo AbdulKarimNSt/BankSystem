@@ -1,12 +1,12 @@
-
 package com.banksystem.model;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 
 public class Deposito extends Rekening {
+
+    private static final BigDecimal MINIMAL_DEPOSITO = new BigDecimal("1000000");
 
     private BigDecimal nominalDeposito;
     private BigDecimal sukuBunga;
@@ -18,25 +18,31 @@ public class Deposito extends Rekening {
     public Deposito(String nomorRekening, BigDecimal nominalDeposito,
                     Nasabah nasabah, int tenor) {
 
-        super(nomorRekening, nominalDeposito, nasabah);
-
-        if (nominalDeposito.compareTo(new BigDecimal("1000000")) < 0) {
-            throw new IllegalArgumentException(
-                "Minimal deposito adalah Rp1.000.000!"
-            );
-        }
-
-        if (tenor <= 0) {
-            throw new IllegalArgumentException(
-                "Tenor harus lebih dari 0 bulan!"
-            );
-        }
+        super(nomorRekening, validasiNominal(nominalDeposito), nasabah);
 
         this.nominalDeposito = nominalDeposito;
         this.sukuBunga = new BigDecimal("0.06");
-        this.tenor = tenor;
-        this.tanggalJatuhTempo = LocalDate.now().plusMonths(tenor);
+        this.tenor = validasiTenor(tenor);
+        this.tanggalJatuhTempo = LocalDate.now().plusMonths(this.tenor);
         this.sudahDicairkan = false;
+    }
+
+    private static BigDecimal validasiNominal(BigDecimal nominal) {
+        if (nominal == null || nominal.compareTo(MINIMAL_DEPOSITO) < 0) {
+            throw new IllegalArgumentException(
+                    "Minimal deposito adalah Rp1.000.000!"
+            );
+        }
+        return nominal;
+    }
+
+    private static int validasiTenor(int tenor) {
+        if (tenor <= 0) {
+            throw new IllegalArgumentException(
+                    "Tenor harus lebih dari 0 bulan!"
+            );
+        }
+        return tenor;
     }
 
     // Getter
@@ -60,6 +66,39 @@ public class Deposito extends Rekening {
         return sudahDicairkan;
     }
 
+    // Dipakai saat memuat data dari database
+    public void setSudahDicairkan(boolean sudahDicairkan) {
+        this.sudahDicairkan = sudahDicairkan;
+    }
+
+    public void setTanggalJatuhTempo(LocalDate tanggalJatuhTempo) {
+        if (tanggalJatuhTempo != null) {
+            this.tanggalJatuhTempo = tanggalJatuhTempo;
+        }
+    }
+
+    // Deposito tidak menerima setoran biasa agar dana tidak "hilang" saat cair
+    @Override
+    public void setor(BigDecimal nominal) {
+        throw new IllegalStateException(
+                "Deposito tidak menerima setoran biasa!"
+        );
+    }
+
+    // Deposito tidak menerima transfer biasa
+    @Override
+    public void terimaSaldo(BigDecimal nominal) {
+        throw new IllegalStateException(
+                "Deposito tidak menerima transfer biasa!"
+        );
+    }
+
+    // Deposito tidak dapat melakukan transfer biasa
+    @Override
+    protected boolean bolehTransfer() {
+        return false;
+    }
+
     // Menghitung bunga deposito
     @Override
     public BigDecimal hitungBunga() {
@@ -68,6 +107,11 @@ public class Deposito extends Rekening {
             .multiply(sukuBunga)
             .multiply(new BigDecimal(tenor))
             .divide(new BigDecimal("12"), 2, RoundingMode.HALF_UP);
+    }
+
+    // Total yang dibayarkan saat pencairan/pemindahan dana beku
+    public BigDecimal hitungTotalPencairan() {
+        return nominalDeposito.add(hitungBunga());
     }
 
     // Penarikan biasa tidak diperbolehkan
@@ -81,31 +125,69 @@ public class Deposito extends Rekening {
         return false;
     }
 
-    // Pencairan deposito
+    // Saat dana beku dipindahkan, bunga ikut serta dan deposito ditutup
+    @Override
+    protected BigDecimal danaYangDipindahkan() {
+        return hitungTotalPencairan();
+    }
+
+    @Override
+    protected void persiapkanPemindahan() {
+        sudahDicairkan = true;
+        kosongkanSaldo();
+    }
+
+    // Pencairan deposito menggunakan tanggal sebenarnya
     public BigDecimal cairkan() {
+        return cairkan(LocalDate.now(), true);
+    }
+
+    // Pencairan deposito dengan tanggal pengujian
+    public BigDecimal cairkan(LocalDate tanggalPencairan) {
+        return cairkan(tanggalPencairan, true);
+    }
+
+    /**
+     * @param tampilkanDetail false dipakai service agar tidak mencetak dua kali
+     */
+    public BigDecimal cairkan(LocalDate tanggalPencairan,
+                              boolean tampilkanDetail) {
+
+        if (tanggalPencairan == null) {
+            throw new IllegalArgumentException(
+                "Tanggal pencairan tidak boleh kosong!"
+            );
+        }
+
+        if (getStatus() != StatusRekening.AKTIF) {
+            throw new IllegalStateException(
+                "Deposito " + getStatus()
+                + " tidak dapat dicairkan lewat pencairan biasa!"
+            );
+        }
 
         if (sudahDicairkan) {
             System.out.println("Deposito sudah pernah dicairkan!");
             return BigDecimal.ZERO;
         }
 
-        if (LocalDate.now().isBefore(tanggalJatuhTempo)) {
+        if (tanggalPencairan.isBefore(tanggalJatuhTempo)) {
             System.out.println("Deposito belum jatuh tempo!");
             return BigDecimal.ZERO;
         }
 
-        BigDecimal totalBunga = hitungBunga();
-
-        BigDecimal totalPencairan =
-            nominalDeposito.add(totalBunga);
+        BigDecimal totalPencairan = hitungTotalPencairan();
 
         sudahDicairkan = true;
-        nonaktifkanRekening();
+        kosongkanSaldo();
+        tutup();
 
-        System.out.println("Deposito berhasil dicairkan!");
-        System.out.println("Nominal awal : Rp " + nominalDeposito);
-        System.out.println("Bunga        : Rp " + totalBunga);
-        System.out.println("Total cair   : Rp " + totalPencairan);
+        if (tampilkanDetail) {
+            System.out.println("Deposito berhasil dicairkan!");
+            System.out.println("Nominal awal : Rp " + nominalDeposito);
+            System.out.println("Bunga        : Rp " + hitungBunga());
+            System.out.println("Total cair   : Rp " + totalPencairan);
+        }
 
         return totalPencairan;
     }
@@ -117,8 +199,9 @@ public class Deposito extends Rekening {
 
         System.out.println("Nominal Deposito : Rp " + nominalDeposito);
         System.out.println("Tenor            : " + tenor + " bulan");
-        System.out.println("Bunga            : " + (sukuBunga.multiply(
-            new BigDecimal("100"))) + "% per tahun");
+        System.out.println("Bunga            : " +
+            sukuBunga.multiply(new BigDecimal("100")) +
+            "% per tahun");
         System.out.println("Jatuh Tempo      : " + tanggalJatuhTempo);
         System.out.println("Bunga Deposito   : Rp " + hitungBunga());
     }

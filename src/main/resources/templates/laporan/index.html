@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Laporan Bank - Bank System</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <h1>Laporan Keseluruhan Bank</h1>
+    <p class="subtitle">Ringkasan data yang tersimpan di database.</p>
+
+    <h2>Nasabah</h2>
+    <div class="grid">
+        <div class="stat"><div class="label">Total</div><div class="value" th:text="${jumlahNasabah}">0</div></div>
+        <div class="stat"><div class="label">Aktif</div><div class="value" th:text="${nasabahAktif}">0</div></div>
+        <div class="stat"><div class="label">Dibekukan</div><div class="value" th:text="${nasabahBeku}">0</div></div>
+        <div class="stat"><div class="label">Ditutup</div><div class="value" th:text="${nasabahDitutup}">0</div></div>
+    </div>
+
+    <h2 style="margin-top: 26px;">Rekening</h2>
+    <div class="grid">
+        <div class="stat"><div class="label">Jumlah Rekening</div><div class="value" th:text="${jumlahRekening}">0</div></div>
+        <div class="stat"><div class="label">Total Saldo</div><div class="value" th:text="'Rp' + ${totalSaldo}">Rp0</div></div>
+        <div class="stat"><div class="label">Saldo Beku</div><div class="value" th:text="'Rp' + ${totalSaldoBeku}">Rp0</div></div>
+    </div>
+
+    <h2 style="margin-top: 26px;">Transaksi</h2>
+    <div class="grid">
+        <div class="stat"><div class="label">Jumlah Transaksi</div><div class="value" th:text="${jumlahTransaksi}">0</div></div>
+        <div class="stat"><div class="label">Transaksi Gagal</div><div class="value" th:text="${jumlahGagal}">0</div></div>
+    </div>
+
+    <div class="card" style="margin-top: 22px;">
+        <h2>Rincian per Jenis (transaksi berhasil)</h2>
+        <table>
+            <thead>
+                <tr><th>Jenis</th><th>Jumlah</th><th>Total Nominal</th></tr>
+            </thead>
+            <tbody>
+                <tr th:each="entry : ${perJenis}">
+                    <td th:text="${entry.key}">JENIS</td>
+                    <td th:text="${entry.value.jumlah}">0</td>
+                    <td th:text="'Rp' + ${entry.value.nominal}">Rp0</td>
+                </tr>
+            </tbody>
+        </table>
+        <p class="muted" style="margin-top: 12px;">
+            Transfer masuk/keluar sudah dicatat berpasangan; saldo beku tidak dihitung dua kali.
+        </p>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>
