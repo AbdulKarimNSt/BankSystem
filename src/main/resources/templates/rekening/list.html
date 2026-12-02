@@ -18,7 +18,7 @@
         &middot; Saldo beku: <strong th:text="'Rp' + ${totalSaldoBeku}">Rp0</strong>
     </p>
 
-    <div class="toolbar">
+    <div class="toolbar" th:if="${user != null and user.petugas}">
         <a class="button" th:href="@{/rekening/buka}">+ Buka Rekening</a>
     </div>
 

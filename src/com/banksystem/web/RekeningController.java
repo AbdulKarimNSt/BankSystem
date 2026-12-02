@@ -59,8 +59,8 @@ public class RekeningController {
             Model model,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/rekening";
         }
 
         model.addAttribute("nasabahList", nasabahService.getDaftarNasabah());
@@ -77,8 +77,8 @@ public class RekeningController {
             HttpSession session,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/rekening";
         }
 
         Nasabah nasabah = nasabahService.cariNasabah(nik);
@@ -152,8 +152,8 @@ public class RekeningController {
             HttpSession session,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/rekening";
         }
 
         Rekening rekening = rekeningService.cariRekening(nomor);
@@ -182,8 +182,8 @@ public class RekeningController {
             HttpSession session,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/rekening";
         }
 
         Rekening rekening = rekeningService.cariRekening(nomor);
@@ -213,8 +213,8 @@ public class RekeningController {
             HttpSession session,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/rekening";
         }
 
         Rekening pengirim = rekeningService.cariRekening(dari);
@@ -248,8 +248,8 @@ public class RekeningController {
             HttpSession session,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/rekening";
         }
 
         Rekening rekening = rekeningService.cariRekening(nomor);
@@ -292,8 +292,8 @@ public class RekeningController {
             HttpSession session,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/rekening";
         }
 
         Rekening sumber = rekeningService.cariRekening(nomor);

@@ -38,4 +38,20 @@ public final class WebAkses {
         }
         return false;
     }
+
+    public static boolean perluPetugas(
+            HttpSession session, RedirectAttributes redirect) {
+
+        if (perluLogin(session, redirect)) {
+            return true;
+        }
+
+        SesiUser user = user(session);
+        if (!user.isPetugas()) {
+            redirect.addFlashAttribute(
+                    "error", "Aksi ini hanya dapat dilakukan PETUGAS!");
+            return true;
+        }
+        return false;
+    }
 }

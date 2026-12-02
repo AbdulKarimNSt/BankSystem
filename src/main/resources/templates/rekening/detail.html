@@ -44,7 +44,7 @@
         </div>
     </div>
 
-    <div class="card" th:if="${rekening.aktif and !deposito}">
+    <div class="card" th:if="${user != null and user.petugas and rekening.aktif and !deposito}">
         <h2>Setor / Tarik</h2>
         <div class="form-grid">
             <form th:action="@{/rekening/{nomor}/setor(nomor=${rekening.nomorRekening})}" method="post">
@@ -66,7 +66,7 @@
         </div>
     </div>
 
-    <div class="card" th:if="${rekening.aktif}">
+    <div class="card" th:if="${user != null and user.petugas and rekening.aktif}">
         <h2>Transfer ke Rekening Lain</h2>
         <form th:action="@{/rekening/transfer}" method="post">
             <input type="hidden" name="dari" th:value="${rekening.nomorRekening}">
@@ -91,7 +91,7 @@
         </form>
     </div>
 
-    <div class="card" th:if="${deposito and rekening.aktif}">
+    <div class="card" th:if="${user != null and user.petugas and deposito and rekening.aktif}">
         <h2>Cairkan Deposito</h2>
         <p class="muted">Pokok dan bunga akan dikirim ke rekening Tabungan/Giro yang aktif.</p>
         <form th:action="@{/rekening/{nomor}/cair(nomor=${rekening.nomorRekening})}" method="post">
@@ -116,7 +116,7 @@
         </form>
     </div>
 
-    <div class="card" th:if="${rekening.dibekukan}">
+    <div class="card" th:if="${user != null and user.petugas and rekening.dibekukan}">
         <h2>Pindahkan Dana Beku</h2>
         <p class="muted">Hanya ke rekening Tabungan/Giro yang masih AKTIF. Rekening sumber akan DITUTUP.</p>
         <form th:action="@{/rekening/{nomor}/pindah(nomor=${rekening.nomorRekening})}" method="post">
