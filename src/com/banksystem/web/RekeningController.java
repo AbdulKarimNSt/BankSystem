@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 
 @Controller
 public class RekeningController {
@@ -38,6 +39,7 @@ public class RekeningController {
 
     @GetMapping("/rekening")
     public String daftar(
+            @RequestParam(required = false) String q,
             HttpSession session,
             Model model,
             RedirectAttributes redirect) {
@@ -46,11 +48,27 @@ public class RekeningController {
             return "redirect:/login";
         }
 
-        model.addAttribute("rekeningList", rekeningService.getDaftarRekening());
+        String keyword = q == null ? "" : q.trim();
+        List<Rekening> semua = rekeningService.getDaftarRekening();
+        List<Rekening> hasil = keyword.isEmpty() ? semua : semua.stream()
+                .filter(r -> cocok(r.getNomorRekening(), keyword)
+                        || (r.getNasabah() != null && cocok(r.getNasabah().getNama(), keyword))
+                        || (r.getNasabah() != null && cocok(r.getNasabah().getNik(), keyword))
+                        || cocok(r.getJenis(), keyword)
+                        || (r.getStatus() != null && cocok(r.getStatus().name(), keyword)))
+                .toList();
+
+        model.addAttribute("rekeningList", hasil);
+        model.addAttribute("q", keyword);
+        model.addAttribute("totalRekening", semua.size());
         model.addAttribute("totalSaldo", rekeningService.getTotalSaldo());
         model.addAttribute("totalSaldoBeku", rekeningService.getTotalSaldoBeku());
         model.addAttribute("user", WebAkses.user(session));
         return "rekening/list";
+    }
+
+    private boolean cocok(String nilai, String keyword) {
+        return nilai != null && nilai.toLowerCase().contains(keyword.toLowerCase());
     }
 
     @GetMapping("/rekening/buka")
@@ -210,6 +228,7 @@ public class RekeningController {
             @RequestParam String dari,
             @RequestParam String ke,
             @RequestParam String nominal,
+            @RequestParam(required = false) String catatan,
             HttpSession session,
             RedirectAttributes redirect) {
 
@@ -225,9 +244,21 @@ public class RekeningController {
             return "redirect:/rekening";
         }
 
+        if (pengirim instanceof Deposito) {
+            redirect.addFlashAttribute("error",
+                    "Deposito tidak dapat ditransfer. Gunakan menu Cairkan Deposito setelah jatuh tempo.");
+            return "redirect:/rekening/" + dari + "/detail";
+        }
+
+        if (penerima instanceof Deposito) {
+            redirect.addFlashAttribute("error",
+                    "Transfer ke rekening Deposito tidak diperbolehkan.");
+            return "redirect:/rekening/" + dari + "/detail";
+        }
+
         try {
             boolean berhasil = transaksiService.transfer(
-                    pengirim, penerima, parseNominal(nominal)
+                    pengirim, penerima, parseNominal(nominal), catatan
             );
             redirect.addFlashAttribute(
                     berhasil ? "sukses" : "error",
@@ -320,8 +351,8 @@ public class RekeningController {
             HttpSession session,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluAdmin(session, redirect)) {
+            return "redirect:/dashboard";
         }
 
         Rekening rekening = rekeningService.cariRekening(nomor);

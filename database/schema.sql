@@ -88,12 +88,33 @@ CREATE TABLE IF NOT EXISTS transaksi (
 ) ENGINE=InnoDB;
 
 -- --------------------------------------------
+-- Laporan Petugas ke Admin
+-- --------------------------------------------
+CREATE TABLE IF NOT EXISTS laporan_petugas (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id_laporan VARCHAR(20) NOT NULL UNIQUE,
+    petugas_id VARCHAR(20) NOT NULL,
+    nasabah_id VARCHAR(50) NULL,
+    kategori VARCHAR(40) NOT NULL,
+    judul VARCHAR(150) NOT NULL,
+    isi TEXT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'BARU',
+    catatan_admin TEXT NULL,
+    ditangani_oleh VARCHAR(20) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NULL,
+    CONSTRAINT chk_laporan_status CHECK (status IN ('BARU', 'DIPROSES', 'SELESAI'))
+) ENGINE=InnoDB;
+
+-- --------------------------------------------
 -- Index penunjang laporan
 -- --------------------------------------------
 CREATE INDEX idx_rekening_nasabah ON rekening(nasabah_id);
 CREATE INDEX idx_rekening_status ON rekening(status);
 CREATE INDEX idx_transaksi_jenis_status ON transaksi(jenis, status);
 CREATE INDEX idx_transaksi_tanggal ON transaksi(tanggal);
+CREATE INDEX idx_laporan_petugas_status ON laporan_petugas(status);
+CREATE INDEX idx_laporan_petugas_waktu ON laporan_petugas(created_at);
 
 -- Akun default (admin/petugas) dibuat otomatis oleh aplikasi
 -- menggunakan hash BCrypt saat tabel users masih kosong.

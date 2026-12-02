@@ -21,6 +21,7 @@ dipisah menjadi layer `model`, `service`, `repository`, `view` (console), dan `w
 - [Ringkasan](#ringkasan)
 - [Peran dan Hak Akses](#peran-dan-hak-akses)
 - [Fitur](#fitur)
+- [Laporan Petugas ke Admin](#laporan-petugas-ke-admin)
 - [Penerapan 4 Pilar OOP](#penerapan-4-pilar-oop)
 - [Desain Antarmuka](#desain-antarmuka)
 - [Akun Default](#akun-default)
@@ -39,7 +40,7 @@ dipisah menjadi layer `model`, `service`, `repository`, `view` (console), dan `w
 Bank Karma mensimulasikan operasional bank: pengelolaan nasabah, pembukaan rekening
 (Tabungan, Giro, Deposito), setoran, penarikan, transfer, pencairan deposito dengan
 tanggal simulasi, pemindahan dana beku, bunga dan biaya administrasi, riwayat transaksi
-(termasuk yang gagal), dan laporan bank.
+(termasuk yang gagal), laporan bank, dan laporan Petugas ke Admin.
 
 Prinsip pembagian kerja:
 
@@ -55,9 +56,10 @@ mengubah saldo sekaligus mencatat riwayat berjalan dalam satu transaksi database
 
 | Fitur | Admin | Petugas |
 |-------|:-----:|:-------:|
-| Tambah, cari, tampilkan nasabah | ✅ | ✅ |
-| Ubah data nasabah | ✅ | ✅ (NIK maksimal 3 kali) |
-| Koreksi NIK setelah batas 3 kali | ✅ (wajib alasan, tercatat) | ❌ |
+| Tambah nasabah | ❌ | ✅ |
+| Cari, tampilkan nasabah | ✅ | ✅ |
+| Ubah data nasabah | ✅ | ✅ (batas NIK 3 kali masih **(rencana)**) |
+| Koreksi NIK setelah batas 3 kali | ✅ (wajib alasan, tercatat) **(rencana)** | ❌ |
 | Bekukan dan aktifkan kembali nasabah | ✅ | ❌ |
 | Tutup/arsipkan nasabah | ✅ | ✅ |
 | Hapus permanen nasabah (`DITUTUP`) | ✅ | ❌ |
@@ -65,12 +67,14 @@ mengubah saldo sekaligus mencatat riwayat berjalan dalam satu transaksi database
 | Setor, tarik, transfer | ❌ | ✅ |
 | Cairkan deposito | ❌ | ✅ |
 | Pindahkan dana beku | ❌ | ✅ |
-| Atur bunga, biaya admin, saldo minimum, limit | ✅ | ❌ |
+| Atur bunga, biaya admin, saldo minimum, limit | ✅ **(rencana)** | ❌ |
 | Jalankan proses bunga dan biaya administrasi | ✅ | ❌ |
 | Lihat riwayat transaksi | ✅ (semua) | ✅ |
 | Laporan keseluruhan bank | ✅ | ❌ |
+| Kirim laporan ke Admin | ❌ | ✅ |
+| Tangani laporan Petugas | ✅ | ❌ |
 | Kelola pengguna | ✅ | ❌ |
-| Lihat audit log | ✅ | ❌ |
+| Lihat audit log | ✅ **(rencana)** | ❌ |
 
 Alasan desain:
 
@@ -85,23 +89,33 @@ Alasan desain:
 ## Fitur
 
 ### Admin
-- Kelola data nasabah: tambah, cari, ubah, **bekukan**, aktifkan kembali,
+- Kelola data nasabah: cari, ubah, **bekukan**, aktifkan kembali,
   **tutup/arsipkan**, dan hapus permanen (hanya untuk nasabah `DITUTUP`).
+  Admin tidak dapat menambah nasabah; pembuatan nasabah baru dilakukan Petugas.
 - **Koreksi NIK** sebagai pengecualian setelah batas 3 kali, wajib mengisi alasan **(rencana)**.
 - Kelola rekening: tampilkan semua, cari, rekening per nasabah, total saldo.
 - **Pengaturan bunga** dan parameter rekening (bunga, biaya admin, saldo minimum, limit) **(rencana)**.
 - **Jalankan proses bunga dan biaya administrasi**.
 - Lihat seluruh riwayat transaksi dan laporan keseluruhan bank.
+- **Terima laporan dari Petugas**, ubah status (`BARU`, `DIPROSES`, `SELESAI`),
+  dan beri catatan tindak lanjut.
 - Kelola pengguna: tambah, ubah, ubah status, hapus.
 - Lihat **audit log** **(rencana)**.
 
 ### Petugas
-- Cari, tambah, tampilkan, dan ubah data nasabah (**NIK maksimal 3 kali seumur hidup nasabah**).
+- Cari, tambah, tampilkan, dan ubah data nasabah.
+  Saat menambah, ID nasabah dibuat otomatis; NIK, Nama Lengkap, No. Telepon, Email,
+  dan Alamat wajib diisi. Batas ubah NIK 3 kali masih **(rencana)**.
 - Tutup/arsipkan nasabah.
-- Buka rekening Tabungan, Giro, atau Deposito.
-- Proses setoran, penarikan, dan transfer antar rekening.
+- Buka rekening Tabungan, Giro, atau Deposito. Nasabah aktif dipilih lewat
+  pencarian nama/NIK; field tenor hanya muncul saat jenis rekening Deposito.
+- Proses setoran, penarikan, dan transfer antar rekening. Transfer dapat
+  menyertakan catatan yang ikut tersimpan pada riwayat transaksi.
 - Cairkan deposito dengan simulasi tanggal (`YYYY-MM-DD`).
 - **Pindahkan dana beku** ke rekening Tabungan/Giro yang aktif.
+- **Lapor ke Admin** dari beranda atau halaman Lapor Admin ketika nasabah ingin
+  membekukan rekening, menutup rekening, mengalami kendala transaksi, atau
+  membutuhkan perubahan data. Laporan dapat dikaitkan dengan nasabah tertentu.
 - Lihat riwayat transaksi.
 
 ### Rekening
@@ -109,6 +123,67 @@ Alasan desain:
 - **Giro**: limit transaksi, bunga, biaya administrasi, method pembayaran.
 - **Deposito**: minimal pokok, tenor, bunga, jatuh tempo, pencairan, dan penolakan
   setoran/transfer biasa agar dana tidak hilang.
+
+## Laporan Petugas ke Admin
+
+Petugas tidak dapat membekukan nasabah. Jika nasabah meminta pembekuan rekening,
+penutupan, perubahan data, atau mengalami kendala transaksi, Petugas mengirim
+**laporan** agar ditangani Admin. Laporan dapat dikirim dari dashboard Petugas
+(form ringkas) atau halaman `/lapor`.
+
+### Alur status
+
+| Status | Arti | Bisa diubah ke |
+|--------|------|----------------|
+| `BARU` | Laporan masuk, belum ditangani | `DIPROSES`, `SELESAI` |
+| `DIPROSES` | Admin sedang menindaklanjuti | `SELESAI` |
+| `SELESAI` | Selesai, bersifat final | — (tidak bisa diubah lagi) |
+
+Status awal selalu `BARU`. Hanya Admin yang boleh mengubah status. Admin mengisi
+catatan tindak lanjut dan sistem mencatat ID Admin yang menangani (`ditangani_oleh`)
+serta waktu pembaruan (`updated_at`).
+
+### Kategori
+
+| Kode | Label |
+|------|-------|
+| `PEMBEKUAN_REKENING` | Pembekuan rekening |
+| `PENUTUPAN_REKENING` | Penutupan rekening |
+| `KENDALA_TRANSAKSI` | Kendala transaksi |
+| `PERUBAHAN_DATA` | Perubahan data nasabah |
+| `LAINNYA` | Masalah lainnya |
+
+### Validasi dan ID
+
+- Kategori wajib valid, judul wajib diisi (maksimal 150 karakter), dan uraian wajib diisi.
+- Nasabah terkait **opsional**. Jika diisi, ID nasabah harus benar-benar ada.
+- ID laporan dibuat otomatis dengan format `L0001`, `L0002`, ... dari ID terbesar
+  yang sudah ada, sehingga tidak menimpa laporan lama.
+- Pembuatan laporan dan perubahan status berjalan dalam `UnitOfWork`.
+
+### Hak akses
+
+- `GET/POST /lapor`: Petugas. Petugas hanya melihat riwayat laporannya sendiri.
+- `GET /lapor/masuk`, `GET /lapor/{id}`, `POST /lapor/{id}/tangani`: Admin.
+- Petugas yang membuka halaman Admin diarahkan ke dashboard; Admin yang membuka
+  halaman Petugas diarahkan ke `/lapor/masuk`. Pemeriksaan dilakukan di controller,
+  bukan hanya dengan menyembunyikan menu.
+
+### Kenapa tanpa foreign key
+
+Tabel `laporan_petugas` sengaja **tidak** memakai foreign key ke `users` atau
+`nasabah`. Tujuannya agar Petugas atau nasabah yang dihapus permanen tidak
+menggagalkan operasi dan tidak memblokir penghapusan. `petugas_id` dan `nasabah_id`
+tetap disimpan sebagai referensi historis; nama Petugas/nasabah diambil dengan
+`LEFT JOIN` dan boleh kosong bila datanya sudah tidak ada.
+
+### Integrasi dashboard
+
+- Dashboard Petugas menampilkan form laporan, daftar laporan terakhir miliknya,
+  jumlah laporan baru, dan aksi cepat **Lapor Admin**.
+- Dashboard Admin menampilkan jumlah laporan baru/diproses, panel **Laporan dari
+  Petugas** berisi laporan yang belum selesai, dan aksi cepat menuju `/lapor/masuk`.
+- Lonceng di topbar mengarah ke `/lapor` untuk Petugas dan `/lapor/masuk` untuk Admin.
 
 ## Penerapan 4 Pilar OOP
 
@@ -186,6 +261,9 @@ tidak bergantung pada kuning/biru saja.
 |--------|-----|--------|
 | Bahaya / gagal | `#C0392B` | Transaksi `GAGAL`, tombol hapus permanen, dialog konfirmasi |
 | Berhasil | `#2E7D4F` | Transaksi `BERHASIL`, status `AKTIF` |
+| Laporan `BARU` | `#1E4A86` di atas `#E3ECFA` | Lencana laporan baru |
+| Laporan `DIPROSES` | pakai warna peringatan role | Laporan sedang ditangani Admin |
+| Laporan `SELESAI` | `#1E6038` di atas `#DDF1E4` | Laporan selesai |
 | Peringatan | pakai aksen role | `DIBEKUKAN`, deposito jatuh tempo |
 
 Status selalu disertai **teks** pada lencana (bukan warna saja).
@@ -210,41 +288,57 @@ Status selalu disertai **teks** pada lencana (bukan warna saja).
 └────────────┴───────────────────────────────────────────────┘
 ```
 
-Sidebar lebar tetap (~240 px), konten fleksibel. Pada layar sempit (di bawah ~900 px)
-sidebar menjadi ikon saja. Tampilan seluler penuh bukan target karena pengguna adalah staf.
+Sidebar lebar tetap 244 px, konten fleksibel. Pada lebar layar ≤1000 px sidebar
+menyusut menjadi ikon saja (label menu disembunyikan). Tampilan seluler penuh bukan
+target karena pengguna adalah staf.
+
+### Halaman login
+
+- Dua panel: panel brand (Amalfi Tile, logo **K**, ringkasan layanan, catatan akses
+  khusus staf) dan panel form login di kanan.
+- Form berisi username, password, pesan galat/sukses, dan petunjuk akun default.
+- Memakai palet Petugas; setelah login, halaman mengikuti tema role masing-masing.
 
 ### Dashboard Petugas (tema Amalfi / Sea Breeze)
 
 - **Header**: pita Cream Gelato dengan gradasi sangat halus ke latar (satu-satunya gradasi
   di aplikasi), judul halaman, lonceng, nama dan role.
-- **Pencarian nasabah** besar di bagian atas (NIK atau nama).
-- **Kartu rekening** muncul setelah nasabah dipilih: jenis rekening, nomor dengan tombol
-  salin, saldo tersembunyi (`Rp ••••••`) dengan ikon mata, lencana status.
-- **Menu ikon bulat**: Setor, Tarik, Transfer, Buka Rekening, Cairkan Deposito, Pindah Dana Beku.
-  Satu ikon (Transfer atau Setor) boleh memakai Citrus Zest sebagai aksen.
+- **Pencarian nasabah** besar di bagian atas (NIK atau nama). Hasil pencarian
+  menampilkan rekening nasabah yang cocok; tanpa kata kunci, ditampilkan rekening
+  yang relevan/terbaru.
+- **Kartu rekening**: jenis rekening, nomor dengan tombol salin, saldo tersembunyi
+  (`Rp ••••••`) dengan ikon mata, dan lencana status.
+- **Aksi cepat** (ikon bulat): Setor, Tarik, Transfer, Buka Rekening, Cairkan Deposito,
+  Pindah Dana Beku, dan **Lapor Admin**. Satu ikon boleh memakai Citrus Zest.
+- **Lapor ke Admin**: form kategori, nasabah terkait (opsional), judul, dan uraian;
+  di bawahnya daftar laporan terakhir milik Petugas dengan lencana status.
 - **Riwayat terakhir**: daftar baris sederhana, tanpa kotak per baris.
-- **Lonceng**: deposito yang segera jatuh tempo **(rencana)**.
-- **Sidebar**: Beranda, Nasabah, Rekening, Transaksi, Profil, Keluar.
+- **Lonceng**: mengarah ke `/lapor` dan menampilkan penanda notifikasi.
+- **Sidebar**: Beranda, Nasabah, Rekening, Transaksi, Lapor Admin, Keluar.
 
 ### Dashboard Admin (tema Charcoal / Golden Yellow)
 
 - **Header**: datar Charcoal Black, tanpa gradasi, judul halaman, lonceng, nama dan role.
-- **Ringkasan** (satu kartu lebar, bukan banyak kotak): total saldo bank (bisa disembunyikan),
-  saldo beku, lalu baris angka nasabah aktif / dibekukan / ditutup dan transaksi gagal,
-  dipisah garis tipis.
-- **Menu ikon bulat**: Nasabah, Rekening, Laporan, Pengguna, Pengaturan Bunga, Audit Log.
-- **Perlu perhatian**: daftar pendek nasabah yang dibekukan dan menunggu pemindahan dana,
-  serta koreksi NIK terbaru **(rencana)**.
-- **Sidebar**: Beranda, Nasabah, Rekening, Transaksi, Laporan, Pengguna, Pengaturan Bunga,
-  Audit Log, Profil, Keluar.
+- **Ringkasan** (satu kartu lebar, bukan banyak kotak): total saldo bank (bisa
+  disembunyikan), saldo beku, jumlah rekening, lalu baris angka nasabah aktif /
+  dibekukan / ditutup, transaksi gagal, laporan baru, dan laporan diproses.
+- **Aksi cepat** (ikon bulat): Nasabah, Rekening, Laporan, Ringkasan Bank, Pengguna,
+  dan Laporan Petugas.
+- **Laporan dari Petugas**: panel laporan yang belum selesai, dengan tautan ke
+  detail dan pengelolaan laporan.
+- **Perlu perhatian**: daftar nasabah yang dibekukan dan rekening yang menunggu
+  pemindahan dana.
+- **Lonceng**: mengarah ke `/lapor/masuk`.
+- **Sidebar**: Beranda, Nasabah, Rekening, Transaksi, Laporan Petugas, Laporan,
+  Ringkasan Bank, Pengguna, Keluar.
 
 ### Komponen bersama
 
 | Komponen | Aturan |
 |----------|--------|
 | Tombol utama | Satu per layar. Warna tema role, teks kontras. |
-| Aksi berbahaya | Bekukan, tutup, hapus permanen, koreksi NIK memakai **dialog konfirmasi** dengan tombol merah. Koreksi NIK dan penghapusan meminta **alasan**. |
-| Lencana status | Pil kecil dengan teks: `AKTIF`, `DIBEKUKAN`, `DITUTUP`, `BERHASIL`, `GAGAL`. |
+| Aksi berbahaya | Bekukan, tutup, hapus permanen memakai **dialog konfirmasi** dengan tombol merah. Penghapusan meminta **alasan**. Koreksi NIK beserta alasan wajibnya masih **(rencana)**. |
+| Lencana status | Pil kecil dengan teks: `AKTIF`, `DIBEKUKAN`, `DITUTUP`, `BERHASIL`, `GAGAL`, `BARU`, `DIPROSES`, `SELESAI`. |
 | Transaksi gagal | Baris diberi lencana `GAGAL` merah dan alasan singkat. Tidak dicampur samar dengan yang berhasil. |
 | Struk | Setelah setor, tarik, atau transfer tampil ringkasan transaksi dengan tombol cetak **(rencana)**. |
 | Formulir | Label di atas input, pesan galat di bawah input, jangan hanya mengandalkan warna. |
@@ -287,8 +381,19 @@ body.tema-admin {
 }
 ```
 
-Di Thymeleaf, kelas diset sekali di `fragments/frag.html`, misalnya
-`th:classappend="${sesi.role == 'ADMIN'} ? 'tema-admin' : 'tema-petugas'"`.
+Di Thymeleaf, setiap halaman terautentikasi mengeset kelas tema pada `<body>`
+lewat `th:classappend`, bukan di fragmen:
+
+```html
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
+```
+
+Shell (sidebar, topbar, flash, footer) berasal dari `fragments/frag.html` dan
+menerima judul halaman serta nama menu aktif:
+
+```html
+<div th:replace="~{fragments/frag :: header('Beranda', 'beranda')}"></div>
+```
 
 ## Akun Default
 
@@ -323,16 +428,25 @@ Dari folder `BankSystem`:
 & 'C:\xampp\mysql\bin\mysql.exe' -u root -e "source database/schema.sql"
 ```
 
-Schema membuat database `banksystem` dan tabel berikut:
+Schema membuat database `banksystem` dan tabel yang sudah ada:
 
 | Tabel         | Isi |
 |---------------|-----|
 | `users`       | Akun login, `password_hash` BCrypt, role, status |
-| `nasabah`     | Data nasabah + status + tanggal/keterangan penutupan + `jumlah_ubah_nik` **(rencana)** |
+| `nasabah`     | Data nasabah + status + tanggal/keterangan penutupan |
 | `rekening`    | Tabungan/Giro/Deposito, saldo `DECIMAL(19,2)`, status, `version` |
 | `transaksi`   | Riwayat berhasil **dan** gagal, relasi sumber/tujuan, user |
-| `pengaturan`  | Parameter bunga, biaya admin, saldo minimum, limit, yang diatur Admin **(rencana)** |
-| `audit_log`   | Catatan aksi penting, hanya bisa ditambah dan dibaca **(rencana)** |
+| `laporan_petugas` | Laporan Petugas ke Admin: kategori, judul, isi, status, catatan Admin, pelaku penanganan |
+
+Tabel berikut **belum dibuat** karena fiturnya masih **(rencana)**:
+
+| Tabel         | Isi |
+|---------------|-----|
+| `pengaturan`  | Parameter bunga, biaya admin, saldo minimum, limit, yang diatur Admin |
+| `audit_log`   | Catatan aksi penting, hanya bisa ditambah dan dibaca |
+
+Kolom `nasabah.jumlah_ubah_nik` juga belum ada; penghitung batas ubah NIK masih
+**(rencana)**.
 
 ### 3. Konfigurasi koneksi
 
@@ -355,8 +469,11 @@ java -Ddb.url=jdbc:mysql://localhost:3306/banksystem -Ddb.user=root -Ddb.passwor
 
 - ID database (`BIGINT AUTO_INCREMENT`) menjadi sumber nomor rekening: `100000 + id`.
 - ID transaksi diturunkan dari primary key: `TRX0001`, `TRX0002`, ...
-- ID nasabah (`N001`, dll.) dan ID user (`U001`, dll.) tetap diinput manual, tetapi
-  dibuat `UNIQUE` di database agar tidak duplikat.
+- ID nasabah dibuat otomatis oleh aplikasi dengan format `N0001`, `N0002`, ... dari
+  nomor terbesar yang sudah ada.
+- ID laporan Petugas dibuat otomatis dengan format `L0001`, `L0002`, ...
+- ID user (`U001`, dll.) masih diinput manual, tetapi dibuat `UNIQUE` di database
+  agar tidak duplikat.
 
 ## Struktur Proyek
 
@@ -388,9 +505,10 @@ BankSystem/
 │   │   ├── RekeningController.java
 │   │   ├── TransaksiController.java
 │   │   ├── LaporanController.java
+│   │   ├── LaporanPetugasController.java
 │   │   ├── UserController.java
-│   │   ├── PengaturanController.java   # (rencana) pengaturan bunga, khusus ADMIN
-│   │   └── AuditController.java        # (rencana) lihat audit log, khusus ADMIN
+│   │   ├── PengaturanController.java   # (rencana, belum ada)
+│   │   └── AuditController.java        # (rencana, belum ada)
 │   ├── Interface/
 │   │   ├── Bungaable.java           # kontrak hitungBunga()
 │   │   └── Transaksiable.java       # kontrak setor() & tarik()
@@ -402,9 +520,10 @@ BankSystem/
 │   │   ├── RekeningRepository.java
 │   │   ├── TransaksiRepository.java
 │   │   ├── UserRepository.java
-│   │   ├── PengaturanRepository.java   # (rencana)
-│   │   ├── AuditLogRepository.java     # (rencana)
-│   │   └── jdbc/                    # implementasi JDBC MySQL
+│   │   ├── LaporanPetugasRepository.java
+│   │   ├── PengaturanRepository.java   # (rencana, belum ada)
+│   │   ├── AuditLogRepository.java     # (rencana, belum ada)
+│   │   └── jdbc/                    # implementasi JDBC MySQL (termasuk JdbcLaporanPetugasRepository)
 │   ├── model/
 │   │   ├── Nasabah.java
 │   │   ├── User.java
@@ -413,6 +532,8 @@ BankSystem/
 │   │   ├── Giro.java
 │   │   ├── Deposito.java
 │   │   ├── Transaksi.java
+│   │   ├── LaporanPetugas.java
+│   │   ├── KategoriLaporan.java     # enum kategori laporan
 │   │   ├── StatusRekening.java      # AKTIF / DIBEKUKAN / DITUTUP
 │   │   └── StatusNasabah.java       # AKTIF / DIBEKUKAN / DITUTUP
 │   ├── service/
@@ -421,17 +542,23 @@ BankSystem/
 │   │   ├── RekeningService.java
 │   │   ├── TransaksiService.java
 │   │   ├── LaporanService.java
-│   │   ├── PengaturanService.java   # (rencana)
-│   │   ├── AuditService.java        # (rencana)
+│   │   ├── LaporanPetugasService.java
+│   │   ├── PengaturanService.java   # (rencana, belum ada)
+│   │   ├── AuditService.java        # (rencana, belum ada)
 │   │   └── PasswordUtil.java        # BCrypt
+│   ├── util/
+│   │   └── FormatUang.java          # format Rp1.000.000 (titik ribuan)
 │   └── view/
 │       ├── DashboardAdmin.java
 │       └── DashboardPetugas.java
 ├── src/main/resources/
 │   ├── application.properties       # port 8080, Thymeleaf cache off
 │   ├── static/css/style.css         # tema-admin & tema-petugas (CSS variable)
-│   └── templates/                   # login, dashboard, nasabah, rekening,
-│       └── fragments/frag.html      #   transaksi, laporan, user, pengaturan, audit
+│   └── templates/                   # login, dashboard, nasabah, rekening, transaksi
+│       ├── laporan/                 #   laporan bank (detail + ringkasan)
+│       ├── lapor/                   #   laporan Petugas (index, masuk, detail)
+│       ├── user/                    #   kelola pengguna
+│       └── fragments/frag.html      # sidebar + topbar + flash + footer
 ├── out/                             # hasil kompilasi javac (diabaikan git)
 └── target/                          # hasil Maven (diabaikan git)
 ```
@@ -465,17 +592,24 @@ Halaman yang tersedia:
 | URL | Isi | Role |
 |-----|-----|------|
 | `/dashboard` | Beranda sesuai role | Admin, Petugas |
-| `/nasabah` | Tambah/ubah/detail, tutup. Bekukan, aktifkan, hapus permanen, koreksi NIK khusus Admin | Admin, Petugas |
-| `/rekening` | Buka rekening, detail, setor, tarik, transfer, cair deposito, pindah dana beku (Petugas) | Admin (lihat), Petugas |
+| `/nasabah` | Detail/ubah/tutup; tambah hanya Petugas. Bekukan, aktifkan, hapus permanen khusus Admin; koreksi NIK **(rencana)** | Admin (lihat), Petugas |
+| `/rekening` | Buka rekening, detail, setor, tarik, transfer, cair deposito, pindah dana beku (Petugas); proses bunga dari detail rekening (Admin) | Admin (lihat), Petugas |
 | `/transaksi` | Riwayat transaksi berhasil dan gagal | Admin, Petugas |
-| `/laporan` | Ringkasan nasabah, rekening, saldo, dan transaksi | Admin |
+| `/laporan` | Laporan detail: pencarian nasabah/rekening, data rekening, dan riwayat transaksi | Admin |
+| `/laporan/ringkasan` | Ringkasan bank: jumlah nasabah, rekening, saldo, dan transaksi per jenis | Admin |
+| `/laporan/export` | Unduh CSV laporan detail sesuai filter nasabah/rekening | Admin |
+| `/lapor` | Form laporan ke Admin dan riwayat laporan sendiri | Petugas |
+| `/lapor/masuk` | Daftar laporan Petugas dengan filter status dan pencarian | Admin |
+| `/lapor/{id}` | Detail laporan dan form tindak lanjut Admin | Admin |
 | `/user` | Kelola pengguna | Admin |
-| `/pengaturan` | Atur bunga dan parameter, jalankan proses bunga **(rencana)** | Admin |
+| `/pengaturan` | Atur parameter bunga, biaya admin, saldo minimum, dan limit **(rencana)** | Admin |
 | `/audit` | Audit log **(rencana)** | Admin |
 
-Admin yang membuka `/rekening/buka` langsung (tanpa lewat menu) akan ditolak dengan
-pesan "Aksi ini hanya dapat dilakukan PETUGAS!" karena pembatasan diperiksa di
-controller, bukan hanya dengan menyembunyikan tombol.
+Admin yang membuka `/rekening/buka` atau `/nasabah/tambah` langsung (tanpa lewat
+menu) akan ditolak dengan pesan "Aksi ini hanya dapat dilakukan PETUGAS!" karena
+pembatasan diperiksa di controller, bukan hanya dengan menyembunyikan tombol.
+Pemeriksaan serupa berlaku untuk laporan: Admin yang membuka `/lapor` diarahkan ke
+`/lapor/masuk`, dan Petugas yang membuka `/lapor/masuk` diarahkan ke dashboard.
 
 > Semua perubahan lewat web langsung masuk ke MySQL dan tetap ada setelah aplikasi
 > dimatikan/dinyalakan ulang. Console dan website memakai database yang sama.
@@ -560,6 +694,11 @@ Untuk menjalankan **website**, tetap gunakan Maven (Versi Website).
 
 1. **Admin**: `bekukanNasabah(nik)`. Nasabah dan seluruh rekeningnya menjadi
    `DIBEKUKAN`. Dana masih utuh dan tetap dihitung dalam laporan sebagai "Saldo Beku".
+
+   > Petugas **tidak** dapat membekukan nasabah. Bila nasabah meminta pembekuan,
+   > Petugas mengirim laporan kategori `PEMBEKUAN_REKENING` ke Admin. Admin yang
+   > mengeksekusi pembekuan.
+
 2. **Petugas**: `pindahkanDanaBeku(sumber, tujuan)`. Prosedur administratif yang
    sengaja melewati pengecekan `AKTIF` pada rekening sumber, tetapi wajib dicatat
    sebagai transaksi `PEMINDAHAN DANA BEKU`. Tujuan harus Tabungan/Giro yang `AKTIF`.
@@ -583,9 +722,20 @@ terakhir menghapus rekening terkait dan nasabah dalam satu transaksi.
 
 - Nominal setoran, penarikan, dan transfer harus lebih dari `0`.
 - Transfer tidak boleh ke rekening yang sama; saldo pengirim harus mencukupi.
-- Data nasabah wajib memiliki ID, NIK, dan nama; email harus berformat
-  `nama@domain.ekstensi` (contoh: `rahmat@gmail.com`).
-- Rekening hanya bisa dibuka untuk nasabah `AKTIF`.
+- Transfer dapat menyertakan catatan opsional. Catatan ditambahkan ke
+  `transaksi.keterangan` dengan format `... | Catatan: ...`; tidak ada kolom baru.
+- Rekening **Deposito tidak boleh menjadi sumber maupun tujuan transfer**. Deposito
+  hanya dicairkan setelah jatuh tempo ke rekening Tabungan/Giro.
+- Data nasabah wajib memiliki NIK, Nama Lengkap, No. Telepon, Email, dan Alamat.
+  Email harus berformat `nama@domain.ekstensi` (contoh: `rahmat@gmail.com`).
+  ID nasabah dibuat otomatis (`N0001`, ...), bukan diinput manual.
+- Rekening hanya bisa dibuka untuk nasabah `AKTIF`; field tenor hanya wajib dan
+  ditampilkan untuk jenis Deposito.
+- Laporan Petugas wajib memiliki kategori valid, judul (maksimal 150 karakter),
+  dan uraian. Nasabah terkait opsional, tetapi harus ada bila diisi. Status hanya
+  boleh berpindah ke `DIPROSES`/`SELESAI`, dan laporan `SELESAI` tidak dapat diubah lagi.
+- Semua nominal ditampilkan dengan format `Rp` + titik ribuan tanpa desimal,
+  misalnya `Rp1.000.000.000`, melalui `FormatUang`.
 
 ### Ubah NIK (rencana)
 
@@ -606,7 +756,7 @@ parameternya sendiri sehingga polymorphism pada `hitungBunga()` tetap utuh.
 - **Tabungan**: saldo minimum `Rp50.000`, bunga `2%`/tahun (dibagi 12), biaya admin `Rp5.000`.
 - **Giro**: limit transaksi `Rp50.000.000`, bunga `0,5%`/tahun (dibagi 12), biaya admin `Rp10.000`.
 - **Deposito**: minimal `Rp1.000.000`, tenor lebih dari `0` bulan, bunga `6%`/tahun.
-  Bunga = `pokok × 6% × tenor ÷ 12`. Penarikan biasa dan setoran/transfer ke deposito
+  Bunga = `pokok × 6% × tenor ÷ 12`. Penarikan biasa serta transfer dari/ke deposito
   ditolak. Pencairan dilakukan setelah jatuh tempo ke rekening Tabungan atau Giro.
 
 > **Perlu ditentukan:** apakah perubahan bunga berlaku untuk rekening yang sudah ada atau
@@ -654,18 +804,30 @@ Aturan:
 
 ## Proteksi Akses di Sisi Server
 
-Menyembunyikan menu tidak melindungi apa pun. Aturan akses harus dipaksakan di server:
+Menyembunyikan menu tidak melindungi apa pun. Pemeriksaan dilakukan di controller
+web melalui `WebAkses`, dan aturan bisnis penting juga dijaga di service/model.
 
-- **Satu pengecekan terpusat** (interceptor atau filter) berdasarkan pola URL, bukan mengulang
-  `WebAkses` di tiap method yang rawan terlewat.
-- **Setiap** endpoint dicek rolenya, termasuk `POST` dan aksi, bukan hanya halaman yang tampil.
-- Halaman khusus Admin: `/user`, `/laporan`, `/pengaturan`, `/audit`, serta aksi bekukan,
-  aktifkan, hapus permanen, dan koreksi NIK.
-- Aksi khusus Petugas: buka rekening, setor, tarik, transfer, cairkan deposito, pindahkan dana beku.
-- Akses yang tidak berhak dijawab **403** (atau diarahkan ke dashboard dengan pesan), dan
-  percobaannya dicatat sebagai `AKSES_DITOLAK` di audit log.
-- **Cek role juga di layer service**, karena dashboard console bisa dilewati. Tanpa itu,
-  Admin tetap bisa memanggil `pindahkanDanaBeku` lewat jalur lain.
+| Halaman/Aksi | Pemeriksaan |
+|--------------|-------------|
+| `/dashboard`, `/nasabah`, `/rekening`, `/transaksi` | Wajib login |
+| `/nasabah/tambah`, `/rekening/buka`, setor/tarik/transfer, pencairan, pindah dana beku | Petugas |
+| `/nasabah/{nik}/bekukan`, aktifkan, hapus permanen | Admin |
+| `/nasabah/{nik}/tutup` | Admin atau Petugas (wajib login) |
+| `/rekening/{nomor}/bunga` | Admin |
+| `/user` | Admin |
+| `/laporan`, `/laporan/ringkasan`, `/laporan/export` | Admin |
+| `/lapor` (GET/POST) | Petugas |
+| `/lapor/masuk`, `/lapor/{id}`, `/lapor/{id}/tangani` (POST) | Admin |
+
+Perilaku saat akses tidak berhak: pengguna diarahkan ke dashboard dengan pesan
+galat; khusus Admin yang membuka `/lapor`, diarahkan ke `/lapor/masuk`. Tidak ada
+endpoint `POST` yang hanya mengandalkan tombol yang disembunyikan. Contoh: Admin
+yang membuka `/rekening/buka` atau `/nasabah/tambah` ditolak dengan pesan
+"Aksi ini hanya dapat dilakukan PETUGAS!".
+
+Penguatan yang masih direncanakan: pengecekan terpusat lewat interceptor/filter
+berbasis pola URL, respons **403** yang seragam, dan pencatatan `AKSES_DITOLAK`
+ke audit log.
 
 ## Pengujian
 
@@ -678,10 +840,21 @@ Menyembunyikan menu tidak melindungi apa pun. Aturan akses harus dipaksakan di s
 | `TestPencairanDeposito` | Pencairan dengan tanggal simulasi, status akhir `DITUTUP` |
 | `TestLaporan` | Laporan keseluruhan bank |
 
+Pengujian laporan Petugas dilakukan manual di browser (runtime): Petugas login,
+kirim laporan, lihat riwayat di `/lapor`, lalu Admin membuka `/lapor/masuk`,
+detail laporan, mengubah status ke `DIPROSES` dengan catatan, dan melihat panel
+laporan di dashboard Admin. Guard juga diuji: Petugas yang membuka `/lapor/masuk`
+diarahkan ke dashboard, Admin yang membuka `/lapor` diarahkan ke `/lapor/masuk`,
+dan laporan yang tidak ada diarahkan kembali dengan pesan galat. Guard proses
+bunga juga diuji: Petugas yang mengirim `POST /rekening/{nomor}/bunga` diarahkan
+ke dashboard dan form bunga tidak tampil untuk Petugas, sedangkan Admin melihat
+form tersebut.
+
 Pengujian yang perlu ditambahkan untuk fitur baru **(rencana)**: batas ubah NIK (3 kali, dan
 tidak bertambah bila NIK tidak berubah), koreksi NIK oleh Admin tanpa alasan harus ditolak,
-Admin ditolak saat `pindahkanDanaBeku`, Petugas ditolak saat memproses bunga, dan akses
-URL Admin oleh Petugas menghasilkan 403.
+Admin ditolak saat `pindahkanDanaBeku`, Petugas ditolak saat memproses bunga, validasi
+laporan (kategori/judul/isi/nasabah), transisi status laporan, larangan transfer dari/ke
+Deposito, dan akses URL Admin oleh Petugas menghasilkan 403.
 
 Contoh (tanpa Maven):
 
@@ -699,8 +872,9 @@ java -cp "out;lib\*" com.banksystem.TestLaporan
   system property `-Ddb.user=... -Ddb.password=...` atau file konfigurasi yang
   tidak ikut di-commit.
 - `System.console()` dipakai untuk masking password bila tersedia.
-- Seluruh validasi penting (status, nominal, saldo, kepemilikan rekening, role) berada di
-  layer service/model, bukan hanya di tampilan.
+- Seluruh validasi penting (status, nominal, saldo, kepemilikan rekening) berada di
+  layer service/model, bukan hanya di tampilan. Pemeriksaan role berada di controller
+  melalui `WebAkses`.
 - Query JDBC memakai `PreparedStatement` untuk mencegah SQL injection.
 - Rencana penguatan: penguncian akun setelah salah password berulang, timeout session,
   dan proteksi CSRF pada formulir.

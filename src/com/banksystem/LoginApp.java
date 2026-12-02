@@ -41,7 +41,8 @@ public class LoginApp {
         );
         nasabahService.setRekeningService(rekeningService);
         TransaksiService transaksiService = new TransaksiService(
-                rekeningRepo, transaksiRepo, rekeningService::muatUlang
+                rekeningRepo, transaksiRepo, rekeningService::muatUlang,
+                rekeningService::cariRekening
         );
 
         boolean aplikasiBerjalan = true;

@@ -6,31 +6,198 @@
 </head>
 <body>
 
-<header th:fragment="header">
-    <nav>
-        <a class="brand" th:href="@{/dashboard}">BANK SYSTEM</a>
-        <a th:href="@{/dashboard}">Beranda</a>
-        <a th:href="@{/nasabah}">Nasabah</a>
-        <a th:href="@{/rekening}">Rekening</a>
-        <a th:href="@{/transaksi}">Transaksi</a>
-        <a th:href="@{/laporan}">Laporan</a>
-        <a th:if="${user != null and user.admin}" th:href="@{/user}">Pengguna</a>
-        <span class="user-info" th:if="${user != null}">
-            <span th:text="${user.username} + ' (' + ${user.role} + ')'">user</span>
-            <a th:href="@{/logout}">Logout</a>
-        </span>
-    </nav>
-</header>
+<th:block th:fragment="header(judul, active)">
 
-<div th:fragment="flash">
-    <div class="container" style="margin-top: 16px; margin-bottom: -12px;">
-        <div class="alert alert-sukses" th:if="${sukses}" th:text="${sukses}">Sukses</div>
-        <div class="alert alert-error" th:if="${error}" th:text="${error}">Error</div>
-    </div>
+    <aside class="sidebar">
+        <a class="sidebar-brand" th:href="@{/dashboard}" aria-label="Bank Karma - Beranda">
+            <span class="brand-mark">K</span>
+            <span class="brand-text">
+                <strong>Bank Karma</strong>
+                <small>Operasional Bank</small>
+            </span>
+        </a>
+
+        <div class="sidebar-section-label">Menu</div>
+
+        <nav class="sidebar-nav" aria-label="Navigasi utama">
+            <a class="nav-item" th:classappend="${active == 'beranda'} ? 'active'"
+               th:href="@{/dashboard}" th:attrappend="aria-current=${active == 'beranda'} ? 'page' : null">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 10.5 12 3l9 7.5"/>
+                        <path d="M5 9.5V21h14V9.5"/>
+                        <path d="M9 21v-6h6v6"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Beranda</span>
+            </a>
+
+            <a class="nav-item" th:classappend="${active == 'nasabah'} ? 'active'"
+               th:href="@{/nasabah}" th:attrappend="aria-current=${active == 'nasabah'} ? 'page' : null">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="8" r="3.2"/>
+                        <path d="M3.5 20c.8-3.6 3-5.2 5.5-5.2s4.7 1.6 5.5 5.2"/>
+                        <path d="M17 7.5h4M19 5.5v4"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Nasabah</span>
+            </a>
+
+            <a class="nav-item" th:classappend="${active == 'rekening'} ? 'active'"
+               th:href="@{/rekening}" th:attrappend="aria-current=${active == 'rekening'} ? 'page' : null">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="6" width="18" height="13" rx="2.5"/>
+                        <path d="M3 10h18"/>
+                        <path d="M16 15h2"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Rekening</span>
+            </a>
+
+            <a class="nav-item" th:classappend="${active == 'transaksi'} ? 'active'"
+               th:href="@{/transaksi}" th:attrappend="aria-current=${active == 'transaksi'} ? 'page' : null">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/>
+                        <path d="M9 8h6M9 12h6M9 16h4"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Transaksi</span>
+            </a>
+
+            <a class="nav-item" th:if="${user != null and user.petugas}"
+               th:classappend="${active == 'lapor'} ? 'active'"
+               th:href="@{/lapor}" th:attrappend="aria-current=${active == 'lapor'} ? 'page' : null">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 5h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>
+                        <path d="M8 9h6M8 12h4"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Lapor Admin</span>
+            </a>
+
+            <a class="nav-item" th:if="${user != null and user.admin}"
+               th:classappend="${active == 'laporan-petugas' or active == 'lapor-masuk'} ? 'active'"
+               th:href="@{/lapor/masuk}" th:attrappend="aria-current=${active == 'lapor-masuk'} ? 'page' : null">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 5h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>
+                        <path d="M8 9h6M8 12h4"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Laporan Petugas</span>
+            </a>
+
+            <a class="nav-item" th:if="${user != null and user.admin}"
+               th:classappend="${active == 'laporan'} ? 'active'"
+               th:href="@{/laporan}" th:attrappend="aria-current=${active == 'laporan'} ? 'page' : null">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Laporan</span>
+            </a>
+
+            <a class="nav-item" th:if="${user != null and user.admin}"
+               th:classappend="${active == 'ringkasan'} ? 'active'"
+               th:href="@{/laporan/ringkasan}" th:attrappend="aria-current=${active == 'ringkasan'} ? 'page' : null">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a9 9 0 1 0 9 9h-9V3z"/>
+                        <path d="M15 3.5A9 9 0 0 1 20.5 9H15V3.5z"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Ringkasan Bank</span>
+            </a>
+
+            <a class="nav-item" th:if="${user != null and user.admin}"
+               th:classappend="${active == 'pengguna'} ? 'active'"
+               th:href="@{/user}" th:attrappend="aria-current=${active == 'pengguna'} ? 'page' : null">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="7" r="3.5"/>
+                        <path d="M3 21v-1.5A4.5 4.5 0 0 1 7.5 15h3A4.5 4.5 0 0 1 15 19.5V21"/>
+                        <path d="M19 8v6M22 11h-6"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Pengguna</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a class="nav-item nav-logout" th:href="@{/logout}">
+                <span class="nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <path d="M16 17l5-5-5-5M21 12H9"/>
+                    </svg>
+                </span>
+                <span class="nav-label">Keluar</span>
+            </a>
+        </div>
+    </aside>
+
+    <header class="topbar">
+        <div class="topbar-title">
+            <span class="topbar-eyebrow"
+                  th:text="${user != null and user.admin} ? 'Administrator' : 'Petugas Loket'">Petugas Loket</span>
+            <h1 th:text="${judul}">Beranda</h1>
+        </div>
+
+        <div class="topbar-actions">
+            <a class="icon-button notif"
+               th:href="${user != null and user.admin} ? @{/lapor/masuk} : @{/lapor}"
+               title="Notifikasi" aria-label="Notifikasi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                    <path d="M10 21h4"/>
+                </svg>
+                <span class="notif-dot" aria-hidden="true"></span>
+            </a>
+
+            <div class="user-chip" th:if="${user != null}">
+                <span class="avatar"
+                      th:text="${#strings.toUpperCase(#strings.substring(user.username, 0, 1))}">P</span>
+                <span class="user-meta">
+                    <strong th:text="${user.username}">petugas</strong>
+                    <small th:text="${user.role}">PETUGAS</small>
+                </span>
+            </div>
+
+            <a class="icon-button logout-top" th:href="@{/logout}" title="Keluar" aria-label="Keluar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <path d="M16 17l5-5-5-5M21 12H9"/>
+                </svg>
+            </a>
+        </div>
+    </header>
+
+</th:block>
+
+<div class="flash-area" th:fragment="flash" th:if="${sukses != null or error != null}">
+    <div class="alert alert-sukses" th:if="${sukses}" th:text="${sukses}">Sukses</div>
+    <div class="alert alert-error" th:if="${error}" th:text="${error}">Error</div>
 </div>
 
-<footer th:fragment="footer">
-    Bank System &middot; Java Spring Boot + Thymeleaf + MySQL
+<footer class="app-footer" th:fragment="footer">
+    Bank Karma &middot; Sistem Operasional Bank &middot; Spring Boot + Thymeleaf + MySQL
 </footer>
 
 </body>

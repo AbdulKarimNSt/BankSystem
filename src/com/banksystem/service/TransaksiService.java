@@ -15,7 +15,12 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Service transaksi. Setiap operasi yang mengubah saldo dan riwayat
@@ -24,15 +29,18 @@ import java.util.List;
  */
 public class TransaksiService {
 
+    private static final Pattern NOMOR_REKENING = Pattern.compile("\\b\\d{6,}\\b");
+
     private List<Transaksi> daftarTransaksi;
     private int nomorTransaksi;
 
     private final RekeningRepository rekeningRepo;
     private final TransaksiRepository transaksiRepo;
     private final Runnable pemulihRekening;
+    private final Function<String, Rekening> pencariRekening;
 
     public TransaksiService() {
-        this(null, null, null);
+        this(null, null, null, null);
     }
 
     public TransaksiService(
@@ -40,9 +48,19 @@ public class TransaksiService {
             TransaksiRepository transaksiRepo,
             Runnable pemulihRekening) {
 
+        this(rekeningRepo, transaksiRepo, pemulihRekening, null);
+    }
+
+    public TransaksiService(
+            RekeningRepository rekeningRepo,
+            TransaksiRepository transaksiRepo,
+            Runnable pemulihRekening,
+            Function<String, Rekening> pencariRekening) {
+
         this.rekeningRepo = rekeningRepo;
         this.transaksiRepo = transaksiRepo;
         this.pemulihRekening = pemulihRekening;
+        this.pencariRekening = pencariRekening;
         this.daftarTransaksi = new ArrayList<>();
         this.nomorTransaksi = 1;
 
@@ -284,12 +302,23 @@ public class TransaksiService {
             Rekening penerima,
             BigDecimal nominal) {
 
+        return transfer(pengirim, penerima, nominal, null);
+    }
+
+    // Transfer antar rekening dengan catatan tambahan pada riwayat transaksi
+    public boolean transfer(
+            Rekening pengirim,
+            Rekening penerima,
+            BigDecimal nominal,
+            String catatan) {
+
         String keterangan = "-";
 
         if (pengirim != null && penerima != null) {
             keterangan = "Dari rekening " + pengirim.getNomorRekening()
                     + " ke rekening " + penerima.getNomorRekening();
         }
+        keterangan = denganCatatan(keterangan, catatan);
 
         if (pengirim == null || penerima == null || nominal == null) {
             System.out.println("Data transfer tidak valid!");
@@ -311,6 +340,27 @@ public class TransaksiService {
             System.out.println("Nominal transfer harus lebih dari 0!");
             catatGagal(
                     "TRANSFER", nominal, keterangan, "nominal tidak valid"
+            );
+            return false;
+        }
+
+        // Deposito tidak boleh menjadi pengirim maupun penerima transfer biasa.
+        if (pengirim instanceof Deposito) {
+            System.out.println(
+                    "Deposito tidak dapat melakukan transfer biasa!"
+            );
+            catatGagal(
+                    "TRANSFER", nominal, keterangan, "pengirim deposito"
+            );
+            return false;
+        }
+
+        if (penerima instanceof Deposito) {
+            System.out.println(
+                    "Deposito tidak menerima transfer biasa!"
+            );
+            catatGagal(
+                    "TRANSFER", nominal, keterangan, "penerima deposito"
             );
             return false;
         }
@@ -367,6 +417,15 @@ public class TransaksiService {
             catatGagal("TRANSFER", nominal, keterangan, e.getMessage());
             return false;
         }
+    }
+
+    /** Menambahkan catatan pengguna ke keterangan transaksi. */
+    private String denganCatatan(String keterangan, String catatan) {
+        if (catatan == null || catatan.isBlank()) {
+            return keterangan;
+        }
+        String bersih = catatan.trim().replaceAll("\\s+", " ");
+        return keterangan + " | Catatan: " + bersih;
     }
 
     // Pencairan deposito menggunakan tanggal sebenarnya
@@ -844,7 +903,65 @@ public class TransaksiService {
 
     /** Riwayat transaksi untuk ditampilkan lapisan web (read-only). */
     public List<Transaksi> getDaftarTransaksi() {
+        lengkapiNamaNasabah();
         return java.util.Collections.unmodifiableList(daftarTransaksi);
+    }
+
+    /**
+     * Mengisi nama nasabah dari nomor rekening yang tercantum pada keterangan.
+     * Data lama belum menyimpan relasi rekening, jadi nomor rekening menjadi
+     * penghubung ke data nasabah saat ini.
+     */
+    private void lengkapiNamaNasabah() {
+        if (pencariRekening == null) {
+            return;
+        }
+        for (Transaksi transaksi : daftarTransaksi) {
+            lengkapiNamaNasabah(transaksi);
+        }
+    }
+
+    private void lengkapiNamaNasabah(Transaksi transaksi) {
+        if (pencariRekening == null || transaksi == null) {
+            return;
+        }
+
+        String keterangan = transaksi.getKeterangan();
+        if (keterangan == null || keterangan.isBlank()) {
+            transaksi.setNamaNasabah(null);
+            transaksi.setRekeningTerkait(null);
+            return;
+        }
+
+        Matcher matcher = NOMOR_REKENING.matcher(keterangan);
+        Set<String> nomor = new LinkedHashSet<>();
+        while (matcher.find()) {
+            nomor.add(matcher.group());
+        }
+
+        if (nomor.isEmpty()) {
+            transaksi.setNamaNasabah(null);
+            transaksi.setRekeningTerkait(null);
+            return;
+        }
+
+        List<String> nama = new ArrayList<>();
+        for (String nomorRekening : nomor) {
+            Rekening rekening = pencariRekening.apply(nomorRekening);
+            if (rekening == null || rekening.getNasabah() == null) {
+                continue;
+            }
+            String namaNasabah = rekening.getNasabah().getNama();
+            if (namaNasabah != null && !namaNasabah.isBlank()
+                    && !nama.contains(namaNasabah)) {
+                nama.add(namaNasabah);
+            }
+        }
+
+        transaksi.setRekeningTerkait(String.join(" -> ", nomor));
+        transaksi.setNamaNasabah(nama.isEmpty()
+                ? null
+                : String.join(" -> ", nama));
     }
 
     // Menghitung jumlah transaksi

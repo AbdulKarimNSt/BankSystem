@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.List;
+
 @Controller
 public class NasabahController {
 
@@ -28,6 +30,7 @@ public class NasabahController {
 
     @GetMapping("/nasabah")
     public String daftar(
+            @RequestParam(required = false) String q,
             HttpSession session,
             Model model,
             RedirectAttributes redirect) {
@@ -36,9 +39,26 @@ public class NasabahController {
             return "redirect:/login";
         }
 
-        model.addAttribute("nasabahList", nasabahService.getDaftarNasabah());
+        String keyword = q == null ? "" : q.trim();
+        List<Nasabah> semua = nasabahService.getDaftarNasabah();
+        List<Nasabah> hasil = keyword.isEmpty() ? semua : semua.stream()
+                .filter(n -> cocok(n.getIdNasabah(), keyword)
+                        || cocok(n.getNik(), keyword)
+                        || cocok(n.getNama(), keyword)
+                        || cocok(n.getNoTelepon(), keyword)
+                        || cocok(n.getEmail(), keyword)
+                        || cocok(n.getStatus() == null ? "" : n.getStatus().name(), keyword))
+                .toList();
+
+        model.addAttribute("nasabahList", hasil);
+        model.addAttribute("q", keyword);
+        model.addAttribute("totalNasabah", semua.size());
         model.addAttribute("user", WebAkses.user(session));
         return "nasabah/list";
+    }
+
+    private boolean cocok(String nilai, String keyword) {
+        return nilai != null && nilai.toLowerCase().contains(keyword.toLowerCase());
     }
 
     @GetMapping("/nasabah/tambah")
@@ -47,18 +67,18 @@ public class NasabahController {
             Model model,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/nasabah";
         }
 
         model.addAttribute("nasabah", new NasabahForm());
+        model.addAttribute("idOtomatis", nasabahService.generateIdNasabah());
         model.addAttribute("user", WebAkses.user(session));
         return "nasabah/form";
     }
 
     @PostMapping("/nasabah/tambah")
     public String tambah(
-            @RequestParam String idNasabah,
             @RequestParam String nik,
             @RequestParam String nama,
             @RequestParam(required = false) String alamat,
@@ -67,19 +87,39 @@ public class NasabahController {
             HttpSession session,
             RedirectAttributes redirect) {
 
-        if (WebAkses.perluLogin(session, redirect)) {
-            return "redirect:/login";
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/nasabah";
+        }
+
+        String nikBersih = nik == null ? "" : nik.trim();
+        String namaBersih = nama == null ? "" : nama.trim();
+        String alamatBersih = alamat == null ? "" : alamat.trim();
+        String teleponBersih = telepon == null ? "" : telepon.trim();
+        String emailBersih = email == null ? "" : email.trim();
+
+        if (nikBersih.isEmpty() || namaBersih.isEmpty()
+                || teleponBersih.isEmpty() || emailBersih.isEmpty()
+                || alamatBersih.isEmpty()) {
+            redirect.addFlashAttribute("error",
+                    "NIK, Nama Lengkap, No. Telepon, Email, dan Alamat wajib diisi!");
+            return "redirect:/nasabah/tambah";
         }
 
         try {
+            String id = nasabahService.generateIdNasabah();
             Nasabah nasabah = new Nasabah(
-                    idNasabah, nik, nama, alamat, telepon, email
+                    id, nikBersih, namaBersih, alamatBersih,
+                    teleponBersih, emailBersih
             );
 
             if (nasabahService.tambahNasabah(nasabah)) {
-                redirect.addFlashAttribute("sukses", "Nasabah berhasil ditambahkan!");
+                redirect.addFlashAttribute(
+                        "sukses", "Nasabah " + id + " berhasil ditambahkan!"
+                );
             } else {
-                redirect.addFlashAttribute("error", "Gagal menambah nasabah. Cek NIK/ID duplikat.");
+                redirect.addFlashAttribute(
+                        "error", "Gagal menambah nasabah. Cek NIK duplikat atau coba lagi."
+                );
             }
 
         } catch (IllegalArgumentException e) {
@@ -241,20 +281,11 @@ public class NasabahController {
 
     /** Form sederhana untuk data tambah nasabah. */
     public static class NasabahForm {
-        private String idNasabah;
         private String nik;
         private String nama;
         private String alamat;
         private String telepon;
         private String email;
-
-        public String getIdNasabah() {
-            return idNasabah;
-        }
-
-        public void setIdNasabah(String idNasabah) {
-            this.idNasabah = idNasabah;
-        }
 
         public String getNik() {
             return nik;

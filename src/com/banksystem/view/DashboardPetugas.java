@@ -641,6 +641,21 @@ public class DashboardPetugas {
             return;
         }
 
+        if (pengirim instanceof Deposito) {
+            System.out.println(
+                    "Deposito tidak dapat melakukan transfer biasa. "
+                    + "Gunakan menu Pencairan Deposito."
+            );
+            return;
+        }
+
+        if (penerima instanceof Deposito) {
+            System.out.println(
+                    "Transfer ke rekening Deposito tidak diperbolehkan!"
+            );
+            return;
+        }
+
         System.out.println("\n--- INFORMASI REKENING ---");
         System.out.println("Nama Pengirim     : "
                 + pengirim.getNasabah().getNama());

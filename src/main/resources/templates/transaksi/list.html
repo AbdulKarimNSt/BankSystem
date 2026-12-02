@@ -3,20 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Riwayat Transaksi - Bank System</title>
+    <title>Riwayat Transaksi - Bank Karma</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
 
-<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: header('Riwayat Transaksi', 'transaksi')}"></div>
 <div th:replace="~{fragments/frag :: flash}"></div>
 
 <main class="container">
-    <h1>Riwayat Transaksi</h1>
     <p class="subtitle">
-        Total <span th:text="${jumlahTransaksi}">0</span> transaksi
+        Menampilkan <span th:text="${jumlahTampil}">0</span>
+        dari <span th:text="${jumlahTransaksi}">0</span> transaksi
         &middot; Gagal <span th:text="${jumlahGagal}">0</span>
     </p>
+
+    <div class="toolbar">
+        <form th:action="@{/transaksi}" method="get" class="search-form">
+            <input type="search" name="q" th:value="${q}"
+                   placeholder="Cari ID, nasabah, jenis, status, nominal, tanggal..." aria-label="Cari transaksi">
+            <button type="submit">Cari</button>
+            <a class="button button-secondary" th:if="${q != null and !q.isEmpty()}"
+               th:href="@{/transaksi}">Reset</a>
+        </form>
+    </div>
 
     <div class="card">
         <table>
@@ -24,8 +34,9 @@
                 <tr>
                     <th>No</th>
                     <th>ID</th>
+                    <th>Nasabah</th>
                     <th>Jenis</th>
-                    <th>Nominal</th>
+                    <th class="angka">Nominal</th>
                     <th>Waktu</th>
                     <th>Status</th>
                     <th>Keterangan</th>
@@ -33,13 +44,21 @@
             </thead>
             <tbody>
                 <tr th:if="${#lists.isEmpty(transaksiList)}">
-                    <td colspan="7" class="muted">Belum ada transaksi.</td>
+                    <td colspan="8" class="muted"
+                        th:text="${q != null and !q.isEmpty()} ? 'Tidak ada transaksi yang cocok dengan pencarian.' : 'Belum ada transaksi.'">
+                        Belum ada transaksi.
+                    </td>
                 </tr>
                 <tr th:each="t, iter : ${transaksiList}">
                     <td th:text="${iter.count}">1</td>
                     <td th:text="${t.idTransaksi}">TRX0001</td>
+                    <td>
+                        <div th:text="${t.namaNasabah != null ? t.namaNasabah : '-'}">-</div>
+                        <div class="muted" th:if="${t.rekeningTerkait != null}"
+                             th:text="${t.rekeningTerkait}">100001</div>
+                    </td>
                     <td th:text="${t.jenisTransaksi}">SETORAN</td>
-                    <td th:text="'Rp' + ${t.nominal}">Rp0</td>
+                    <td class="angka" th:text="${@formatUang.rupiah(t.nominal)}">Rp0</td>
                     <td th:text="${#temporals.format(t.tanggalTransaksi, 'dd-MM-yyyy HH:mm')}">-</td>
                     <td>
                         <span class="badge badge-aktif" th:if="${t.status == 'BERHASIL'}" th:text="${t.status}">BERHASIL</span>

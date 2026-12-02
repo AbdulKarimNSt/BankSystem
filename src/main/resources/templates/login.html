@@ -3,38 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Login - Bank System</title>
+    <title>Masuk - Bank Karma</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body class="login-body tema-petugas">
 
-<div class="login-wrapper">
-    <div class="login-box">
-        <h1>BANK SYSTEM</h1>
-        <p class="subtitle">Silakan masuk untuk melanjutkan</p>
-
-        <div class="alert alert-error" th:if="${error}" th:text="${error}">Error</div>
-        <div class="alert alert-sukses" th:if="${sukses}" th:text="${sukses}">Sukses</div>
-
-        <form th:action="@{/login}" method="post">
+<main class="login-shell">
+    <section class="login-brand" aria-label="Bank Karma">
+        <div class="login-brand-top">
+            <span class="brand-mark" aria-hidden="true">K</span>
             <div>
-                <label for="username">Username</label>
-                <input type="text" id="username" name="username"
-                       placeholder="admin / petugas" required autofocus>
+                <strong>Bank Karma</strong>
+                <small>Sistem Operasional Bank</small>
             </div>
-            <div>
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password"
-                       placeholder="Masukkan password" required>
-            </div>
-            <button type="submit">Masuk</button>
-        </form>
+        </div>
 
-        <p class="muted" style="margin-top: 20px; text-align: center;">
-            Akun default: admin/admin123 &middot; petugas/petugas123
-        </p>
-    </div>
-</div>
+        <div class="login-brand-copy">
+            <p class="eyebrow">Portal staf</p>
+            <h1>Loket bank yang rapi, cepat, dan jelas.</h1>
+            <p>Kelola nasabah, rekening, dan transaksi dari satu tempat. Dirancang untuk Admin dan Petugas yang bekerja dengan data panjang setiap hari.</p>
+
+            <ul class="login-points">
+                <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5"/>
+                    </svg>
+                    <span>Pencarian nasabah dan rekening yang cepat.</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5"/>
+                    </svg>
+                    <span>Transaksi setor, tarik, dan transfer dengan riwayat yang jelas.</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 6 9 17l-5-5"/>
+                    </svg>
+                    <span>Laporan dan ringkasan bank untuk pengawasan harian.</span>
+                </li>
+            </ul>
+        </div>
+
+        <p class="login-footnote">Akses hanya untuk Admin dan Petugas Bank Karma.</p>
+    </section>
+
+    <section class="login-panel">
+        <div class="login-box">
+            <div class="login-heading">
+                <h2>Masuk ke akun</h2>
+                <p>Gunakan username dan password yang diberikan admin.</p>
+            </div>
+
+            <div class="alert alert-error" th:if="${error}" th:text="${error}">Error</div>
+            <div class="alert alert-sukses" th:if="${sukses}" th:text="${sukses}">Sukses</div>
+
+            <form th:action="@{/login}" method="post">
+                <div>
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username"
+                           placeholder="admin / petugas" autocomplete="username"
+                           required autofocus>
+                </div>
+                <div>
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password"
+                           placeholder="Masukkan password" autocomplete="current-password"
+                           required>
+                </div>
+                <button type="submit">Masuk</button>
+            </form>
+
+            <p class="login-hint">
+                Akun default: <strong>admin/admin123</strong> &middot; <strong>petugas/petugas123</strong>
+            </p>
+        </div>
+    </section>
+</main>
 
 </body>
 </html>

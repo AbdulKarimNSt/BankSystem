@@ -3,17 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Detail Nasabah - Bank System</title>
+    <title>Detail Nasabah - Bank Karma</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
 
-<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: header('Detail Nasabah', 'nasabah')}"></div>
 <div th:replace="~{fragments/frag :: flash}"></div>
 
 <main class="container">
-    <h1 th:text="${nasabah.nama}">Nama Nasabah</h1>
-    <p class="subtitle" th:text="'ID ' + ${nasabah.idNasabah} + ' &middot; NIK ' + ${nasabah.nik}">Identitas</p>
+    <p class="subtitle"><strong th:text="${nasabah.nama}">Nama Nasabah</strong>
+        &middot; ID <span th:text="${nasabah.idNasabah}">N001</span>
+        &middot; NIK <span th:text="${nasabah.nik}">3271</span></p>
 
     <div class="card">
         <div class="grid">
@@ -73,7 +74,7 @@
                 <tr>
                     <th>Nomor</th>
                     <th>Jenis</th>
-                    <th>Saldo</th>
+                    <th class="angka">Saldo</th>
                     <th>Status</th>
                     <th>Aksi</th>
                 </tr>
@@ -85,7 +86,7 @@
                 <tr th:each="r : ${rekeningList}">
                     <td th:text="${r.nomorRekening}">100001</td>
                     <td th:text="${r.jenis}">TABUNGAN</td>
-                    <td th:text="'Rp' + ${r.saldo}">Rp0</td>
+                    <td class="angka" th:text="${@formatUang.rupiah(r.saldo)}">Rp0</td>
                     <td>
                         <span class="badge badge-aktif" th:if="${r.aktif}" th:text="${r.status}">AKTIF</span>
                         <span class="badge badge-beku" th:if="${r.dibekukan}" th:text="${r.status}">DIBEKUKAN</span>

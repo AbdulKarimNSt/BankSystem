@@ -2,18 +2,22 @@ package com.banksystem.config;
 
 import com.banksystem.db.DbConfig;
 import com.banksystem.repository.NasabahRepository;
+import com.banksystem.repository.LaporanPetugasRepository;
 import com.banksystem.repository.RekeningRepository;
 import com.banksystem.repository.TransaksiRepository;
 import com.banksystem.repository.UserRepository;
+import com.banksystem.repository.jdbc.JdbcLaporanPetugasRepository;
 import com.banksystem.repository.jdbc.JdbcNasabahRepository;
 import com.banksystem.repository.jdbc.JdbcRekeningRepository;
 import com.banksystem.repository.jdbc.JdbcTransaksiRepository;
 import com.banksystem.repository.jdbc.JdbcUserRepository;
 import com.banksystem.service.AuthService;
+import com.banksystem.service.LaporanPetugasService;
 import com.banksystem.service.LaporanService;
 import com.banksystem.service.NasabahService;
 import com.banksystem.service.RekeningService;
 import com.banksystem.service.TransaksiService;
+import com.banksystem.util.FormatUang;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -62,6 +66,11 @@ public class AppConfig {
     }
 
     @Bean
+    public LaporanPetugasRepository laporanPetugasRepository() {
+        return new JdbcLaporanPetugasRepository();
+    }
+
+    @Bean
     public AuthService authService(UserRepository userRepository) {
         return new AuthService(userRepository);
     }
@@ -95,8 +104,15 @@ public class AppConfig {
         return new TransaksiService(
                 rekeningRepository,
                 transaksiRepository,
-                rekeningService::muatUlang
+                rekeningService::muatUlang,
+                rekeningService::cariRekening
         );
+    }
+
+    /** Bean agar template Thymeleaf bisa memanggil ${@formatUang.rupiah(...)}. */
+    @Bean
+    public FormatUang formatUang() {
+        return new FormatUang();
     }
 
     @Bean
@@ -107,6 +123,16 @@ public class AppConfig {
 
         return new LaporanService(
                 nasabahService, rekeningService, transaksiService
+        );
+    }
+
+    @Bean
+    public LaporanPetugasService laporanPetugasService(
+            LaporanPetugasRepository laporanPetugasRepository,
+            NasabahService nasabahService) {
+
+        return new LaporanPetugasService(
+                laporanPetugasRepository, nasabahService
         );
     }
 }

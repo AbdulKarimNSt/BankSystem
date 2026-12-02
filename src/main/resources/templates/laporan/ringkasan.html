@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ringkasan Bank - Bank Karma</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
+
+<div th:replace="~{fragments/frag :: header('Ringkasan Bank', 'ringkasan')}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <div class="report-header">
+        <div>
+            <p class="subtitle">Keseluruhan data nasabah, rekening, saldo, dan transaksi bank.</p>
+        </div>
+        <div class="actions no-print">
+            <a class="button button-secondary" th:href="@{/laporan}">Laporan Detail</a>
+            <button type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+        </div>
+    </div>
+
+    <section class="summary-card" aria-labelledby="judulTotalSaldo">
+        <div class="summary-head">
+            <div>
+                <p class="eyebrow">Ringkasan bank</p>
+                <h2 id="judulTotalSaldo">Total saldo bank</h2>
+                <div class="summary-balance">
+                    <strong class="summary-amount">
+                        <span class="balance-masked" aria-hidden="true">Rp &bull;&bull;&bull;&bull;&bull;&bull;</span>
+                        <span class="balance-real" hidden th:text="${@formatUang.rupiah(totalSaldo)}">Rp0</span>
+                    </strong>
+                    <button type="button" class="balance-toggle" data-toggle-balance
+                            aria-label="Tampilkan atau sembunyikan total saldo" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6z"/>
+                            <circle cx="12" cy="12" r="2.6"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="summary-meta">
+                    <span>Saldo beku <strong th:text="${@formatUang.rupiah(totalSaldoBeku)}">Rp0</strong></span>
+                    <span><strong th:text="${jumlahRekening}">0</strong> rekening</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="summary-lines">
+            <div class="summary-line">
+                <span>Total nasabah</span>
+                <strong th:text="${jumlahNasabah}">0</strong>
+            </div>
+            <div class="summary-line">
+                <span>Nasabah aktif</span>
+                <strong th:text="${nasabahAktif}">0</strong>
+            </div>
+            <div class="summary-line">
+                <span>Dibekukan</span>
+                <strong th:text="${nasabahBeku}">0</strong>
+            </div>
+            <div class="summary-line">
+                <span>Ditutup</span>
+                <strong th:text="${nasabahDitutup}">0</strong>
+            </div>
+            <div class="summary-line">
+                <span>Transaksi</span>
+                <strong th:text="${jumlahTransaksi}">0</strong>
+            </div>
+            <div class="summary-line">
+                <span>Transaksi gagal</span>
+                <strong th:text="${jumlahGagal}">0</strong>
+            </div>
+        </div>
+    </section>
+
+    <div class="card" style="margin-top:22px;">
+        <h2>Ringkasan Jenis Transaksi (Berhasil)</h2>
+        <p class="muted">Jumlah transaksi berhasil dan total nominalnya untuk seluruh bank.</p>
+        <table>
+            <thead>
+                <tr><th>Jenis</th><th class="angka">Jumlah</th><th class="angka">Total Nominal</th></tr>
+            </thead>
+            <tbody>
+                <tr th:each="entry : ${perJenis}">
+                    <td th:text="${entry.key}">JENIS</td>
+                    <td class="angka" th:text="${entry.value.jumlah}">0</td>
+                    <td class="angka" th:text="${@formatUang.rupiah(entry.value.nominal)}">Rp0</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+<script>
+    (function () {
+        document.querySelectorAll('[data-toggle-balance]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var container = button.closest('.summary-balance');
+                var masked = container ? container.querySelector('.balance-masked') : null;
+                var real = container ? container.querySelector('.balance-real') : null;
+                if (!masked || !real) {
+                    return;
+                }
+                var sedangTersembunyi = real.hidden;
+                real.hidden = !sedangTersembunyi;
+                masked.hidden = sedangTersembunyi;
+                button.setAttribute('aria-pressed', sedangTersembunyi ? 'true' : 'false');
+            });
+        });
+    })();
+</script>
+
+</body>
+</html>

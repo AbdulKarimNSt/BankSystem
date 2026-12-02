@@ -3,25 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tambah Nasabah - Bank System</title>
+    <title>Tambah Nasabah - Bank Karma</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
 
-<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: header('Tambah Nasabah', 'nasabah')}"></div>
 <div th:replace="~{fragments/frag :: flash}"></div>
 
 <main class="container">
-    <h1>Tambah Nasabah</h1>
-    <p class="subtitle">ID dan NIK harus unik. Email wajib berformat nama@domain.ekstensi.</p>
+    <p class="subtitle">
+        ID nasabah dibuat otomatis. NIK, Nama Lengkap, No. Telepon, Email, dan Alamat wajib diisi.
+    </p>
 
     <div class="card">
+        <p>
+            ID Nasabah:
+            <strong th:text="${idOtomatis}">N0005</strong>
+            <span class="muted">(dibuat otomatis saat disimpan)</span>
+        </p>
+
         <form th:action="@{/nasabah/tambah}" method="post">
             <div class="form-grid">
-                <div>
-                    <label for="idNasabah">ID Nasabah</label>
-                    <input type="text" id="idNasabah" name="idNasabah" placeholder="N003" required>
-                </div>
                 <div>
                     <label for="nik">NIK (16 digit)</label>
                     <input type="text" id="nik" name="nik" placeholder="3271..." required>
@@ -32,7 +35,7 @@
                 </div>
                 <div>
                     <label for="telepon">No. Telepon</label>
-                    <input type="text" id="telepon" name="telepon" placeholder="08...">
+                    <input type="text" id="telepon" name="telepon" placeholder="08..." required>
                 </div>
                 <div>
                     <label for="email">Email</label>
@@ -40,7 +43,7 @@
                 </div>
                 <div style="grid-column: 1 / -1;">
                     <label for="alamat">Alamat</label>
-                    <textarea id="alamat" name="alamat" rows="3"></textarea>
+                    <textarea id="alamat" name="alamat" rows="3" required></textarea>
                 </div>
             </div>
 

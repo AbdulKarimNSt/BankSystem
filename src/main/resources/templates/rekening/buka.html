@@ -3,30 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Buka Rekening - Bank System</title>
+    <title>Buka Rekening - Bank Karma</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
 
-<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: header('Buka Rekening Baru', 'rekening')}"></div>
 <div th:replace="~{fragments/frag :: flash}"></div>
 
 <main class="container">
-    <h1>Buka Rekening Baru</h1>
     <p class="subtitle">Nomor rekening dibuat otomatis oleh database (100000 + id).</p>
 
     <div class="card">
-        <form th:action="@{/rekening/buka}" method="post">
+        <form id="formBukaRekening" th:action="@{/rekening/buka}" method="post">
             <div class="form-grid">
-                <div>
-                    <label for="nik">Nasabah</label>
-                    <select id="nik" name="nik" required>
-                        <option value="">-- Pilih nasabah AKTIF --</option>
-                        <option th:each="n : ${nasabahList}"
-                                th:if="${n.aktif}"
-                                th:value="${n.nik}"
-                                th:text="${n.nik} + ' - ' + ${n.nama}">NIK - Nama</option>
-                    </select>
+                <div class="picker" id="nasabahPicker">
+                    <label for="nasabahSearch">Nasabah Aktif</label>
+                    <input type="search" id="nasabahSearch"
+                           placeholder="Ketik nama atau NIK nasabah..." autocomplete="off"
+                           aria-autocomplete="list" aria-controls="nasabahResults"
+                           aria-expanded="false" required>
+                    <input type="hidden" id="nik" name="nik">
+                    <div class="picker-results" id="nasabahResults" role="listbox" hidden>
+                        <button type="button" class="picker-option" role="option"
+                                th:each="n : ${nasabahList}" th:if="${n.aktif}"
+                                th:attr="data-nik=${n.nik},data-label=${n.nik + ' - ' + n.nama}"
+                                th:text="${n.nik} + ' - ' + ${n.nama}">NIK - Nama</button>
+                        <div class="picker-empty" id="nasabahEmpty" hidden>
+                            Tidak ada nasabah aktif yang cocok.
+                        </div>
+                    </div>
+                    <span class="muted" id="nasabahHint">Ketik nama atau NIK, lalu pilih hasil pencarian.</span>
                 </div>
                 <div>
                     <label for="jenis">Jenis Rekening</label>
@@ -41,11 +48,11 @@
                     <input type="number" id="saldoAwal" name="saldoAwal"
                            min="0" step="0.01" value="0" required>
                 </div>
-                <div>
+                <div id="tenorGroup" hidden>
                     <label for="tenor">Tenor Deposito (bulan)</label>
                     <input type="number" id="tenor" name="tenor"
-                           min="1" step="1" value="1">
-                    <span class="muted">Hanya dipakai untuk Deposito.</span>
+                           min="1" step="1" value="1" disabled>
+                    <span class="muted">Wajib diisi untuk rekening Deposito.</span>
                 </div>
             </div>
 
@@ -58,6 +65,112 @@
 </main>
 
 <div th:replace="~{fragments/frag :: footer}"></div>
+
+<script>
+    (function () {
+        var form = document.getElementById('formBukaRekening');
+        var input = document.getElementById('nasabahSearch');
+        var nik = document.getElementById('nik');
+        var box = document.getElementById('nasabahResults');
+        var empty = document.getElementById('nasabahEmpty');
+        var hint = document.getElementById('nasabahHint');
+        var options = Array.from(box.querySelectorAll('.picker-option'));
+
+        var jenis = document.getElementById('jenis');
+        var tenorGroup = document.getElementById('tenorGroup');
+        var tenor = document.getElementById('tenor');
+
+        function tutupHasil() {
+            box.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+        }
+
+        function bukaHasil() {
+            box.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        }
+
+        function saringNasabah() {
+            var key = input.value.trim().toLowerCase();
+            nik.value = '';
+            input.setCustomValidity('');
+
+            if (key === '') {
+                options.forEach(function (option) {
+                    option.hidden = false;
+                });
+                empty.hidden = true;
+                tutupHasil();
+                hint.textContent = 'Ketik nama atau NIK, lalu pilih hasil pencarian.';
+                return;
+            }
+
+            var cocok = 0;
+            options.forEach(function (option) {
+                var sesuai = option.dataset.label.toLowerCase().includes(key);
+                option.hidden = !sesuai;
+                if (sesuai) {
+                    cocok++;
+                }
+            });
+
+            empty.hidden = cocok !== 0;
+            bukaHasil();
+            hint.textContent = cocok === 0
+                    ? 'Nasabah aktif tidak ditemukan.'
+                    : 'Pilih salah satu hasil pencarian.';
+        }
+
+        options.forEach(function (option) {
+            option.addEventListener('click', function () {
+                nik.value = option.dataset.nik;
+                input.value = option.dataset.label;
+                input.setCustomValidity('');
+                tutupHasil();
+                hint.textContent = 'Nasabah dipilih: ' + option.dataset.label;
+            });
+        });
+
+        input.addEventListener('input', saringNasabah);
+        input.addEventListener('focus', function () {
+            if (input.value.trim() !== '' && nik.value === '') {
+                saringNasabah();
+            }
+        });
+        input.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                tutupHasil();
+            }
+        });
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('#nasabahPicker')) {
+                tutupHasil();
+            }
+        });
+
+        form.addEventListener('submit', function (event) {
+            if (nik.value === '') {
+                event.preventDefault();
+                input.setCustomValidity('Pilih nasabah aktif dari hasil pencarian.');
+                input.reportValidity();
+                bukaHasil();
+            }
+        });
+
+        function perbaruiTenor() {
+            var deposito = jenis.value === 'DEPOSITO';
+            tenorGroup.hidden = !deposito;
+            tenor.disabled = !deposito;
+            tenor.required = deposito;
+            if (deposito && (tenor.value === '' || Number(tenor.value) < 1)) {
+                tenor.value = '1';
+            }
+        }
+
+        jenis.addEventListener('change', perbaruiTenor);
+        perbaruiTenor();
+    })();
+</script>
 
 </body>
 </html>

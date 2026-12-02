@@ -3,16 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kelola Pengguna - Bank System</title>
+    <title>Kelola Pengguna - Bank Karma</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
 
-<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: header('Kelola Pengguna', 'pengguna')}"></div>
 <div th:replace="~{fragments/frag :: flash}"></div>
 
 <main class="container">
-    <h1>Kelola Pengguna</h1>
     <p class="subtitle">Admin utama (U001) tidak boleh diubah, dinonaktifkan, atau dihapus.</p>
 
     <div class="card">

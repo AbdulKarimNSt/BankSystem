@@ -1,5 +1,7 @@
 package com.banksystem.service;
 
+import com.banksystem.util.FormatUang;
+
 import java.math.BigDecimal;
 
 public class LaporanService {
@@ -37,11 +39,11 @@ public class LaporanService {
         System.out.println("Jumlah Rekening      : "
                 + rekeningService.getJumlahRekening());
 
-        System.out.println("Total Saldo Nasabah  : Rp"
-                + rekeningService.getTotalSaldo());
+        System.out.println("Total Saldo Nasabah  : "
+                + FormatUang.rupiahStatic(rekeningService.getTotalSaldo()));
 
-        System.out.println("Total Saldo Beku     : Rp"
-                + rekeningService.getTotalSaldoBeku());
+        System.out.println("Total Saldo Beku     : "
+                + FormatUang.rupiahStatic(rekeningService.getTotalSaldoBeku()));
 
         System.out.println("Jumlah Transaksi     : "
                 + transaksiService.getJumlahTransaksi());
@@ -76,15 +78,18 @@ public class LaporanService {
                 .add(transaksiService.getTotalNominalBerdasarkanJenis("ADMINISTRASI"));
 
         System.out.println("----------------------------------");
-        System.out.println("Total Nominal Penerimaan: Rp" + penerimaan);
-        System.out.println("Total Nominal Pengeluaran: Rp" + pengeluaran);
+        System.out.println("Total Nominal Penerimaan: "
+                + FormatUang.rupiahStatic(penerimaan));
+        System.out.println("Total Nominal Pengeluaran: "
+                + FormatUang.rupiahStatic(pengeluaran));
         System.out.println("==================================");
     }
 
     private void tampilkanBaris(String label, String jenis) {
         System.out.println(label + " : "
                 + transaksiService.getJumlahTransaksiBerdasarkanJenis(jenis)
-                + " (Rp" + transaksiService.getTotalNominalBerdasarkanJenis(jenis)
+                + " (" + FormatUang.rupiahStatic(
+                        transaksiService.getTotalNominalBerdasarkanJenis(jenis))
                 + ")");
     }
 }

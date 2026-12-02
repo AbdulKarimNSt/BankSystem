@@ -14,6 +14,15 @@ public class Transaksi {
     private String status;
     private String keterangan;
 
+    /**
+     * Nama nasabah pemilik rekening yang terkait dengan transaksi.
+     * Diisi saat ditampilkan dengan mencocokkan nomor rekening pada keterangan.
+     */
+    private String namaNasabah;
+
+    /** Nomor rekening yang terkait, dipisah panah bila ada sumber dan tujuan. */
+    private String rekeningTerkait;
+
     public Transaksi(String idTransaksi, String jenisTransaksi,
                      BigDecimal nominal, String keterangan) {
 
@@ -77,6 +86,22 @@ public class Transaksi {
 
     public String getKeterangan() {
         return keterangan;
+    }
+
+    public String getNamaNasabah() {
+        return namaNasabah;
+    }
+
+    public void setNamaNasabah(String namaNasabah) {
+        this.namaNasabah = namaNasabah;
+    }
+
+    public String getRekeningTerkait() {
+        return rekeningTerkait;
+    }
+
+    public void setRekeningTerkait(String rekeningTerkait) {
+        this.rekeningTerkait = rekeningTerkait;
     }
 
     public void tampilkanTransaksi() {

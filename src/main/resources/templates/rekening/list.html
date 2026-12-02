@@ -3,23 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Data Rekening - Bank System</title>
+    <title>Data Rekening - Bank Karma</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
 
-<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: header('Data Rekening', 'rekening')}"></div>
 <div th:replace="~{fragments/frag :: flash}"></div>
 
 <main class="container">
-    <h1>Data Rekening</h1>
     <p class="subtitle">
-        Total saldo: <strong th:text="'Rp' + ${totalSaldo}">Rp0</strong>
-        &middot; Saldo beku: <strong th:text="'Rp' + ${totalSaldoBeku}">Rp0</strong>
+        Menampilkan <span th:text="${#lists.size(rekeningList)}">0</span>
+        dari <span th:text="${totalRekening}">0</span> rekening
+        &middot; Total saldo: <strong th:text="${@formatUang.rupiah(totalSaldo)}">Rp0</strong>
+        &middot; Saldo beku: <strong th:text="${@formatUang.rupiah(totalSaldoBeku)}">Rp0</strong>
     </p>
 
-    <div class="toolbar" th:if="${user != null and user.petugas}">
-        <a class="button" th:href="@{/rekening/buka}">+ Buka Rekening</a>
+    <div class="toolbar">
+        <form th:action="@{/rekening}" method="get" class="search-form">
+            <input type="search" name="q" th:value="${q}"
+                   placeholder="Cari nomor, nasabah, NIK, jenis, status..." aria-label="Cari rekening">
+            <button type="submit">Cari</button>
+            <a class="button button-secondary" th:if="${q != null and !q.isEmpty()}"
+               th:href="@{/rekening}">Reset</a>
+        </form>
+        <a class="button" th:if="${user != null and user.petugas}"
+           th:href="@{/rekening/buka}">+ Buka Rekening</a>
     </div>
 
     <div class="card">
@@ -29,7 +38,7 @@
                     <th>Nomor</th>
                     <th>Nasabah</th>
                     <th>Jenis</th>
-                    <th>Saldo</th>
+                    <th class="angka">Saldo</th>
                     <th>Status</th>
                     <th>Dibuka</th>
                     <th>Aksi</th>
@@ -37,13 +46,16 @@
             </thead>
             <tbody>
                 <tr th:if="${#lists.isEmpty(rekeningList)}">
-                    <td colspan="7" class="muted">Belum ada rekening.</td>
+                    <td colspan="7" class="muted"
+                        th:text="${q != null and !q.isEmpty()} ? 'Tidak ada rekening yang cocok dengan pencarian.' : 'Belum ada rekening.'">
+                        Belum ada rekening.
+                    </td>
                 </tr>
                 <tr th:each="r : ${rekeningList}">
                     <td th:text="${r.nomorRekening}">100001</td>
                     <td th:text="${r.nasabah.nama}">Nasabah</td>
                     <td th:text="${r.jenis}">TABUNGAN</td>
-                    <td th:text="'Rp' + ${r.saldo}">Rp0</td>
+                    <td class="angka" th:text="${@formatUang.rupiah(r.saldo)}">Rp0</td>
                     <td>
                         <span class="badge badge-aktif" th:if="${r.aktif}" th:text="${r.status}">AKTIF</span>
                         <span class="badge badge-beku" th:if="${r.dibekukan}" th:text="${r.status}">DIBEKUKAN</span>

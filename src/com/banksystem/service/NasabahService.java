@@ -14,6 +14,8 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Service nasabah. Jika repository disuntikkan, seluruh perubahan ditulis ke
@@ -21,6 +23,8 @@ import java.util.List;
  * sehingga perilaku in-memory tidak berubah.
  */
 public class NasabahService {
+
+    private static final Pattern ID_NASABAH = Pattern.compile("^N(\\d+)$");
 
     private List<Nasabah> daftarNasabah;
     private RekeningService rekeningService;
@@ -94,6 +98,37 @@ public class NasabahService {
         if (rekeningService != null) {
             rekeningService.muatUlang();
         }
+    }
+
+    /**
+     * Membuat ID nasabah berikutnya dengan format N0001, N0002, dan seterusnya.
+     * Nomor diambil dari ID terbesar yang sudah ada supaya tidak menimpa data.
+     */
+    public String generateIdNasabah() {
+        muatUlang();
+
+        int terbesar = 0;
+        for (Nasabah nasabah : daftarNasabah) {
+            String id = nasabah.getIdNasabah();
+            if (id == null) {
+                continue;
+            }
+            Matcher matcher = ID_NASABAH.matcher(id.trim());
+            if (!matcher.matches()) {
+                continue;
+            }
+            try {
+                terbesar = Math.max(terbesar, Integer.parseInt(matcher.group(1)));
+            } catch (NumberFormatException e) {
+                // ID di luar rentang int diabaikan; pencarian tetap berlanjut.
+            }
+        }
+
+        String idBaru;
+        do {
+            idBaru = String.format("N%04d", ++terbesar);
+        } while (cariNasabahById(idBaru) != null);
+        return idBaru;
     }
 
     // Menambahkan nasabah

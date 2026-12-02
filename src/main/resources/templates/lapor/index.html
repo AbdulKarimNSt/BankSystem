@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lapor Admin - Bank Karma</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
+
+<div th:replace="~{fragments/frag :: header('Lapor Admin', 'lapor')}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <p class="subtitle">
+        Laporkan permintaan nasabah atau kendala di loket. Admin akan menindaklanjuti
+        laporan dan memberi catatan penyelesaian.
+    </p>
+
+    <div class="card">
+        <h2>Buat laporan baru</h2>
+        <p class="muted">Status laporan otomatis menjadi <strong>Baru</strong> setelah dikirim.</p>
+
+        <form class="report-form" th:action="@{/lapor}" method="post">
+            <div class="form-grid">
+                <div>
+                    <label for="kategori">Kategori laporan</label>
+                    <select id="kategori" name="kategori" required>
+                        <option value="">-- Pilih kategori --</option>
+                        <option th:each="k : ${kategoriList}"
+                                th:value="${k.name()}" th:text="${k.label}">Pembekuan rekening</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="nasabahId">Nasabah terkait (opsional)</label>
+                    <select id="nasabahId" name="nasabahId">
+                        <option value="">-- Tidak terkait nasabah tertentu --</option>
+                        <option th:each="n : ${nasabahAktifList}"
+                                th:value="${n.idNasabah}"
+                                th:text="${n.nama + ' · ' + n.nik}">Nama · NIK</option>
+                    </select>
+                </div>
+                <div class="field-full">
+                    <label for="judul">Judul laporan</label>
+                    <input type="text" id="judul" name="judul" maxlength="150" required
+                           placeholder="Contoh: Nasabah ingin membekukan rekening">
+                </div>
+                <div class="field-full">
+                    <label for="isi">Uraian</label>
+                    <textarea id="isi" name="isi" rows="4" required
+                              placeholder="Jelaskan kebutuhan nasabah, nomor rekening, dan kronologinya..."></textarea>
+                </div>
+            </div>
+            <button type="submit">Kirim laporan ke Admin</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Riwayat laporan saya</h2>
+        <p class="muted">Pantau status laporan yang sudah Anda kirim.</p>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(laporanSaya)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Waktu</th>
+                    <th>Kategori</th>
+                    <th>Nasabah</th>
+                    <th>Judul</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="l : ${laporanSaya}">
+                    <td th:text="${l.idLaporan}">L0001</td>
+                    <td th:text="${l.createdAt == null ? '-' : #temporals.format(l.createdAt, 'dd-MM-yyyy HH:mm')}">-</td>
+                    <td th:text="${l.kategoriLabel}">Kategori</td>
+                    <td th:text="${l.nasabahNama != null ? l.nasabahNama : '-'}">-</td>
+                    <td th:text="${l.judul}">Judul</td>
+                    <td>
+                        <span class="badge" th:classappend="${l.statusBadgeClass}"
+                              th:text="${l.statusLabel}">Baru</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="empty-state" th:if="${#lists.isEmpty(laporanSaya)}">
+            Belum ada laporan yang Anda kirim ke Admin.
+        </p>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

@@ -3,20 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Data Nasabah - Bank System</title>
+    <title>Data Nasabah - Bank Karma</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
 
-<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: header('Data Nasabah', 'nasabah')}"></div>
 <div th:replace="~{fragments/frag :: flash}"></div>
 
 <main class="container">
-    <h1>Data Nasabah</h1>
-    <p class="subtitle">Total: <span th:text="${#lists.size(nasabahList)}">0</span> nasabah</p>
+    <p class="subtitle">
+        Menampilkan <span th:text="${#lists.size(nasabahList)}">0</span>
+        dari <span th:text="${totalNasabah}">0</span> nasabah
+    </p>
 
     <div class="toolbar">
-        <a class="button" th:href="@{/nasabah/tambah}">+ Tambah Nasabah</a>
+        <form th:action="@{/nasabah}" method="get" class="search-form">
+            <input type="search" name="q" th:value="${q}"
+                   placeholder="Cari ID, NIK, nama, telepon, email, status..." aria-label="Cari nasabah">
+            <button type="submit">Cari</button>
+            <a class="button button-secondary" th:if="${q != null and !q.isEmpty()}"
+               th:href="@{/nasabah}">Reset</a>
+        </form>
+        <a class="button" th:if="${user != null and user.petugas}"
+           th:href="@{/nasabah/tambah}">+ Tambah Nasabah</a>
     </div>
 
     <div class="card">
@@ -34,7 +44,10 @@
             </thead>
             <tbody>
                 <tr th:if="${#lists.isEmpty(nasabahList)}">
-                    <td colspan="7" class="muted">Belum ada data nasabah.</td>
+                    <td colspan="7" class="muted"
+                        th:text="${q != null and !q.isEmpty()} ? 'Tidak ada nasabah yang cocok dengan pencarian.' : 'Belum ada data nasabah.'">
+                        Belum ada data nasabah.
+                    </td>
                 </tr>
                 <tr th:each="n : ${nasabahList}">
                     <td th:text="${n.idNasabah}">N001</td>

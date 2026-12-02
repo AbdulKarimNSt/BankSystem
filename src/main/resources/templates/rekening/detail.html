@@ -3,21 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Detail Rekening - Bank System</title>
+    <title>Detail Rekening - Bank Karma</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
-<body>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
 
-<div th:replace="~{fragments/frag :: header}"></div>
+<div th:replace="~{fragments/frag :: header('Detail Rekening', 'rekening')}"></div>
 <div th:replace="~{fragments/frag :: flash}"></div>
 
 <main class="container">
-    <h1>Rekening <span th:text="${rekening.nomorRekening}">100001</span></h1>
-    <p class="subtitle" th:text="${rekening.jenis} + ' &middot; ' + ${rekening.nasabah.nama}">Jenis - Nasabah</p>
+    <p class="subtitle"><strong th:text="${rekening.nomorRekening}">100001</strong>
+        &middot; <span th:text="${rekening.jenis}">TABUNGAN</span>
+        &middot; <span th:text="${rekening.nasabah.nama}">Nasabah</span></p>
 
     <div class="card">
         <div class="grid">
-            <div><div class="label muted">Saldo</div><div th:text="'Rp' + ${rekening.saldo}">Rp0</div></div>
+            <div><div class="label muted">Saldo</div><div th:text="${@formatUang.rupiah(rekening.saldo)}">Rp0</div></div>
             <div>
                 <div class="label muted">Status</div>
                 <span class="badge badge-aktif" th:if="${rekening.aktif}" th:text="${rekening.status}">AKTIF</span>
@@ -27,11 +28,11 @@
             <div><div class="label muted">Tanggal Buka</div><div th:text="${rekening.tanggalPembukaan}">-</div></div>
             <div th:if="${deposito}">
                 <div class="label muted">Nominal Pokok</div>
-                <div th:text="'Rp' + ${rekening.nominalDeposito}">Rp0</div>
+                <div th:text="${@formatUang.rupiah(rekening.nominalDeposito)}">Rp0</div>
             </div>
             <div th:if="${deposito}">
                 <div class="label muted">Bunga Deposito</div>
-                <div th:text="'Rp' + ${rekening.hitungBunga()}">Rp0</div>
+                <div th:text="${@formatUang.rupiah(rekening.hitungBunga())}">Rp0</div>
             </div>
             <div th:if="${deposito}">
                 <div class="label muted">Jatuh Tempo</div>
@@ -39,7 +40,7 @@
             </div>
             <div th:if="${deposito}">
                 <div class="label muted">Total Pencairan</div>
-                <div th:text="'Rp' + ${rekening.hitungTotalPencairan()}">Rp0</div>
+                <div th:text="${@formatUang.rupiah(rekening.hitungTotalPencairan())}">Rp0</div>
             </div>
         </div>
     </div>
@@ -66,25 +67,35 @@
         </div>
     </div>
 
-    <div class="card" th:if="${user != null and user.petugas and rekening.aktif}">
+    <div class="card" th:if="${user != null and user.petugas and rekening.aktif and !deposito}">
         <h2>Transfer ke Rekening Lain</h2>
         <form th:action="@{/rekening/transfer}" method="post">
             <input type="hidden" name="dari" th:value="${rekening.nomorRekening}">
             <div class="form-grid">
                 <div>
+                    <label for="filterTransfer">Cari Rekening Tujuan</label>
+                    <input type="search" id="filterTransfer" class="filter-input"
+                           placeholder="Ketik nomor atau nama nasabah..." autocomplete="off"
+                           data-filter-for="tujuanTransfer">
                     <label for="tujuanTransfer">Rekening Tujuan</label>
                     <select id="tujuanTransfer" name="ke" required>
                         <option value="">-- Pilih tujuan --</option>
                         <option th:each="r : ${daftarRekening}"
-                                th:if="${r.nomorRekening != rekening.nomorRekening}"
+                                th:if="${r.nomorRekening != rekening.nomorRekening and r.jenis != 'DEPOSITO' and r.aktif}"
                                 th:value="${r.nomorRekening}"
-                                th:text="${r.nomorRekening} + ' - ' + ${r.nasabah.nama}">Tujuan</option>
+                                th:text="${r.nomorRekening} + ' - ' + ${r.nasabah.nama} + ' (' + ${r.jenis} + ')'">Tujuan</option>
                     </select>
                 </div>
                 <div>
                     <label for="nominalTransfer">Nominal</label>
                     <input type="number" id="nominalTransfer" name="nominal"
                            min="0.01" step="0.01" placeholder="0.00" required>
+                </div>
+                <div class="field-full">
+                    <label for="catatanTransfer">Catatan (Opsional)</label>
+                    <textarea id="catatanTransfer" name="catatan" rows="2" maxlength="300"
+                              placeholder="Contoh: pembayaran kuliah, uang bulanan..."></textarea>
+                    <span class="muted">Catatan akan ikut tersimpan pada riwayat transaksi.</span>
                 </div>
             </div>
             <button type="submit">Kirim Transfer</button>
@@ -97,13 +108,17 @@
         <form th:action="@{/rekening/{nomor}/cair(nomor=${rekening.nomorRekening})}" method="post">
             <div class="form-grid">
                 <div>
+                    <label for="filterCair">Cari Rekening Tujuan</label>
+                    <input type="search" id="filterCair" class="filter-input"
+                           placeholder="Ketik nomor atau nama nasabah..." autocomplete="off"
+                           data-filter-for="tujuanCair">
                     <label for="tujuanCair">Rekening Tujuan</label>
                     <select id="tujuanCair" name="tujuan" required>
                         <option value="">-- Pilih tujuan --</option>
                         <option th:each="r : ${daftarRekening}"
                                 th:if="${r.jenis != 'DEPOSITO'}"
                                 th:value="${r.nomorRekening}"
-                                th:text="${r.nomorRekening} + ' - ' + ${r.nasabah.nama}">Tujuan</option>
+                                th:text="${r.nomorRekening} + ' - ' + ${r.nasabah.nama} + ' (' + ${r.jenis} + ')'">Tujuan</option>
                     </select>
                 </div>
                 <div>
@@ -122,13 +137,17 @@
         <form th:action="@{/rekening/{nomor}/pindah(nomor=${rekening.nomorRekening})}" method="post">
             <div class="form-grid">
                 <div>
+                    <label for="filterBeku">Cari Rekening Tujuan</label>
+                    <input type="search" id="filterBeku" class="filter-input"
+                           placeholder="Ketik nomor atau nama nasabah..." autocomplete="off"
+                           data-filter-for="tujuanBeku">
                     <label for="tujuanBeku">Rekening Tujuan</label>
                     <select id="tujuanBeku" name="tujuan" required>
                         <option value="">-- Pilih tujuan aktif --</option>
                         <option th:each="r : ${daftarRekening}"
                                 th:if="${r.aktif and r.jenis != 'DEPOSITO'}"
                                 th:value="${r.nomorRekening}"
-                                th:text="${r.nomorRekening} + ' - ' + ${r.nasabah.nama}">Tujuan</option>
+                                th:text="${r.nomorRekening} + ' - ' + ${r.nasabah.nama} + ' (' + ${r.jenis} + ')'">Tujuan</option>
                     </select>
                 </div>
             </div>
@@ -136,7 +155,7 @@
         </form>
     </div>
 
-    <div class="card" th:if="${rekening.aktif and !deposito}">
+    <div class="card" th:if="${user != null and user.admin and rekening.aktif and !deposito}">
         <h2>Bunga &amp; Administrasi</h2>
         <form th:action="@{/rekening/{nomor}/bunga(nomor=${rekening.nomorRekening})}" method="post">
             <button type="submit">Proses Bulan Ini</button>
@@ -149,6 +168,24 @@
 </main>
 
 <div th:replace="~{fragments/frag :: footer}"></div>
+
+<script>
+    document.querySelectorAll('input[data-filter-for]').forEach(function (input) {
+        var select = document.getElementById(input.dataset.filterFor);
+        if (!select) return;
+        var options = Array.from(select.options).slice(1);
+        input.addEventListener('input', function () {
+            var key = input.value.trim().toLowerCase();
+            options.forEach(function (option) {
+                var teks = option.textContent.toLowerCase();
+                option.hidden = key !== '' && !teks.includes(key);
+            });
+            if (select.value && select.options[select.selectedIndex].hidden) {
+                select.value = '';
+            }
+        });
+    });
+</script>
 
 </body>
 </html>

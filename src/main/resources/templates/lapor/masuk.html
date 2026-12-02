@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Laporan Petugas - Bank Karma</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
+
+<div th:replace="~{fragments/frag :: header('Laporan Petugas', 'lapor-masuk')}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <p class="subtitle">
+        Terima laporan dari petugas loket, lalu ubah status dan beri catatan
+        penyelesaian.
+    </p>
+
+    <div class="grid">
+        <div class="stat">
+            <div class="label">Laporan baru</div>
+            <div class="value" th:text="${jumlahBaru}">0</div>
+        </div>
+        <div class="stat">
+            <div class="label">Sedang diproses</div>
+            <div class="value" th:text="${jumlahDiproses}">0</div>
+        </div>
+        <div class="stat">
+            <div class="label">Selesai</div>
+            <div class="value" th:text="${jumlahSelesai}">0</div>
+        </div>
+        <div class="stat">
+            <div class="label">Total laporan</div>
+            <div class="value" th:text="${jumlahTotal}">0</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Daftar laporan</h2>
+
+        <form class="form-inline filter-report" th:action="@{/lapor/masuk}" method="get">
+            <div>
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="">Semua status</option>
+                    <option th:each="s : ${statusList}"
+                            th:value="${s}"
+                            th:selected="${s == filterStatus}"
+                            th:text="${#strings.capitalize(#strings.toLowerCase(s))}">Baru</option>
+                </select>
+            </div>
+            <div>
+                <label for="q">Cari</label>
+                <input type="search" id="q" name="q" th:value="${filterQ}"
+                       placeholder="ID, judul, petugas, atau nasabah...">
+            </div>
+            <button type="submit">Terapkan</button>
+            <a class="button button-secondary"
+               th:if="${!#strings.isEmpty(filterStatus) or !#strings.isEmpty(filterQ)}"
+               th:href="@{/lapor/masuk}">Reset</a>
+        </form>
+
+        <div class="table-wrap" th:if="${!#lists.isEmpty(laporanList)}">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Waktu</th>
+                    <th>Petugas</th>
+                    <th>Nasabah</th>
+                    <th>Kategori</th>
+                    <th>Judul</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="l : ${laporanList}">
+                    <td>
+                        <a th:href="@{/lapor/{id}(id=${l.idLaporan})}"
+                           th:text="${l.idLaporan}">L0001</a>
+                    </td>
+                    <td th:text="${l.createdAt == null ? '-' : #temporals.format(l.createdAt, 'dd-MM-yyyy HH:mm')}">-</td>
+                    <td th:text="${l.petugasNama}">petugas</td>
+                    <td th:text="${l.nasabahNama != null ? l.nasabahNama : '-'}">-</td>
+                    <td th:text="${l.kategoriLabel}">Kategori</td>
+                    <td th:text="${l.judul}">Judul</td>
+                    <td>
+                        <span class="badge" th:classappend="${l.statusBadgeClass}"
+                              th:text="${l.statusLabel}">Baru</span>
+                    </td>
+                    <td>
+                        <a class="button button-secondary button-small"
+                           th:href="@{/lapor/{id}(id=${l.idLaporan})}">Tangani</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="empty-state" th:if="${#lists.isEmpty(laporanList)}">
+            Belum ada laporan yang cocok dengan filter ini.
+        </p>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>
