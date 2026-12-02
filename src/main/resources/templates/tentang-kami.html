@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tentang Kami - Bank Karma</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
+
+<div th:replace="~{fragments/frag :: header('Tentang Kami', 'tentang-kami')}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container tentang-container" aria-label="Tentang Bank Karma">
+
+    <!-- Hero dengan latar gambar pemandangan -->
+    <section class="about-hero" aria-labelledby="judulTentangKami">
+        <div class="about-hero-overlay"></div>
+        <div class="about-hero-content">
+            <p class="about-eyebrow">Tentang Bank Karma</p>
+            <h1 id="judulTentangKami">Tentang Kami</h1>
+            <p class="about-desc">
+                Bank Karma adalah sistem operasional bank untuk staf,
+                dirancang untuk Admin dan Petugas yang mengelola nasabah,
+                rekening, dan transaksi setiap hari dengan data yang panjang
+                dan akurat.
+            </p>
+            <a class="button button-primary" th:href="@{/dashboard}">Kembali ke Beranda</a>
+        </div>
+    </section>
+
+    <!-- Visi & Misi -->
+    <section class="about-grid about-visi">
+        <div class="about-text">
+            <h2>Visi</h2>
+            <p>
+                Menjadi sistem operasional bank terpercaya yang memudahkan
+                staf bank dalam mengelola data nasabah dan rekening dengan
+                cepat, aman, dan terstruktur.
+            </p>
+        </div>
+        <div class="about-image">
+            <img th:src="@{/gambar/bromo.jpg}" alt="Pemandangan gunung" loading="lazy">
+        </div>
+    </section>
+
+    <!-- Tim & Kepercayaan -->
+    <section class="about-grid about-tim" style="flex-direction: row-reverse;">
+        <div class="about-text">
+            <h2>Kepercayaan &amp; Keamanan</h2>
+            <p>
+                Setiap transaksi dicatat secara terstruktur dalam database
+                dengan pelindungan data nasabah. Semua perubahan saldo
+                dilakukan dalam satu transaksi database yang atomik, sehingga
+                data tetap konsisten meskipun terjadi kesalahan sistem.
+            </p>
+            <a class="button button-secondary" th:href="@{/dashboard}">Kelola Data Bank</a>
+        </div>
+        <div class="about-image">
+            <img th:src="@{/gambar/bromo.jpg}" alt="Pemandangan gunung" loading="lazy">
+        </div>
+    </section>
+
+    <!-- Kontak -->
+    <section class="about-kontak">
+        <div class="about-kontak-card">
+            <h2>Hubungi Kami</h2>
+            <p class="muted">
+                Butuh bantuan atau memiliki saran untuk Bank Karma?
+                Hubungi tim kami melalui kontak di bawah ini.
+            </p>
+            <div class="kontak-baris">
+                <span class="kontak-label">Email</span>
+                <span class="kontak-nilai">support@bankkarma.id</span>
+            </div>
+            <div class="kontak-baris">
+                <span class="kontak-label">Telepon</span>
+                <span class="kontak-nilai">0800-1-BANKKARMA</span>
+            </div>
+            <div class="kontak-baris">
+                <span class="kontak-label">Jam Operasional</span>
+                <span class="kontak-nilai">Senin - Jumat, 08.00 - 16.00 WIB</span>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

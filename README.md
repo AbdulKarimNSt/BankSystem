@@ -320,8 +320,9 @@ target karena pengguna adalah staf.
 
 - **Header**: datar Charcoal Black, tanpa gradasi, judul halaman, lonceng, nama dan role.
 - **Ringkasan** (satu kartu lebar, bukan banyak kotak): total saldo bank (bisa
-  disembunyikan), saldo beku, jumlah rekening, lalu baris angka nasabah aktif /
-  dibekukan / ditutup, transaksi gagal, laporan baru, dan laporan diproses.
+  disembunyikan), saldo beku, jumlah rekening, lalu enam angka nasabah aktif /
+  dibekukan / ditutup, transaksi gagal, laporan baru, dan laporan diproses dalam
+  grid tiga kolom dengan label di atas nilai dan garis pemisah tipis.
 - **Aksi cepat** (ikon bulat): Nasabah, Rekening, Laporan, Ringkasan Bank, Pengguna,
   dan Laporan Petugas.
 - **Laporan dari Petugas**: panel laporan yang belum selesai, dengan tautan ke

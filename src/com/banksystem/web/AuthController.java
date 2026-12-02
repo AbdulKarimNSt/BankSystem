@@ -84,6 +84,19 @@ public class AuthController {
         return "redirect:/dashboard";
     }
 
+    @GetMapping("/tentang-kami")
+    public String tentangKami(HttpSession session, Model model) {
+
+        SesiUser user = (SesiUser) session.getAttribute("user");
+
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("user", user);
+        return "tentang-kami";
+    }
+
     @GetMapping("/logout")
     public String logout(HttpSession session, RedirectAttributes redirect) {
         session.invalidate();
