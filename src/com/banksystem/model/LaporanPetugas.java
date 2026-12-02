@@ -12,6 +12,7 @@ public class LaporanPetugas {
     public static final String STATUS_DIPROSES = "DIPROSES";
     public static final String STATUS_SELESAI = "SELESAI";
 
+    // [OOP - Encapsulation] Atribut laporan dibuat private dan divalidasi di constructor.
     private long id;
     private String idLaporan;
     private String petugasId;

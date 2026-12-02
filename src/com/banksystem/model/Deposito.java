@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 
+// [OOP - Inheritance] Subclass Deposito mewarisi atribut dan perilaku dasar dari superclass Rekening.
 public class Deposito extends Rekening {
 
+    // [OOP - Encapsulation] Atribut khusus Deposito dibuat private dan divalidasi (minimal nominal & tenor).
     private static final BigDecimal MINIMAL_DEPOSITO = new BigDecimal("1000000");
 
     private BigDecimal nominalDeposito;
@@ -16,7 +18,7 @@ public class Deposito extends Rekening {
 
     // Constructor
     public Deposito(String nomorRekening, BigDecimal nominalDeposito,
-                    Nasabah nasabah, int tenor) {
+            Nasabah nasabah, int tenor) {
 
         super(nomorRekening, validasiNominal(nominalDeposito), nasabah);
 
@@ -30,8 +32,7 @@ public class Deposito extends Rekening {
     private static BigDecimal validasiNominal(BigDecimal nominal) {
         if (nominal == null || nominal.compareTo(MINIMAL_DEPOSITO) < 0) {
             throw new IllegalArgumentException(
-                    "Minimal deposito adalah Rp1.000.000!"
-            );
+                    "Minimal deposito adalah Rp1.000.000!");
         }
         return nominal;
     }
@@ -39,8 +40,7 @@ public class Deposito extends Rekening {
     private static int validasiTenor(int tenor) {
         if (tenor <= 0) {
             throw new IllegalArgumentException(
-                    "Tenor harus lebih dari 0 bulan!"
-            );
+                    "Tenor harus lebih dari 0 bulan!");
         }
         return tenor;
     }
@@ -77,36 +77,38 @@ public class Deposito extends Rekening {
         }
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override Rekening.setor() agar Deposito menolak setoran biasa.
     // Deposito tidak menerima setoran biasa agar dana tidak "hilang" saat cair
     @Override
     public void setor(BigDecimal nominal) {
         throw new IllegalStateException(
-                "Deposito tidak menerima setoran biasa!"
-        );
+                "Deposito tidak menerima setoran biasa!");
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override Rekening.terimaSaldo() agar Deposito menolak transfer masuk biasa.
     // Deposito tidak menerima transfer biasa
     @Override
     public void terimaSaldo(BigDecimal nominal) {
         throw new IllegalStateException(
-                "Deposito tidak menerima transfer biasa!"
-        );
+                "Deposito tidak menerima transfer biasa!");
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override Rekening.bolehTransfer() agar Deposito tidak bisa transfer keluar.
     // Deposito tidak dapat melakukan transfer biasa
     @Override
     protected boolean bolehTransfer() {
         return false;
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override Rekening.hitungBunga() berdasarkan nominalDeposito, sukuBunga, dan tenor.
     // Menghitung bunga deposito
     @Override
     public BigDecimal hitungBunga() {
 
         return nominalDeposito
-            .multiply(sukuBunga)
-            .multiply(new BigDecimal(tenor))
-            .divide(new BigDecimal("12"), 2, RoundingMode.HALF_UP);
+                .multiply(sukuBunga)
+                .multiply(new BigDecimal(tenor))
+                .divide(new BigDecimal("12"), 2, RoundingMode.HALF_UP);
     }
 
     // Total yang dibayarkan saat pencairan/pemindahan dana beku
@@ -114,17 +116,18 @@ public class Deposito extends Rekening {
         return nominalDeposito.add(hitungBunga());
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override Rekening.tarik() karena Deposito tidak mendukung penarikan biasa.
     // Penarikan biasa tidak diperbolehkan
     @Override
     public boolean tarik(BigDecimal nominal) {
 
         System.out.println(
-            "Deposito tidak dapat ditarik melalui penarikan biasa!"
-        );
+                "Deposito tidak dapat ditarik melalui penarikan biasa!");
 
         return false;
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override hook Rekening agar pemindahan dana beku menyertakan bunga.
     // Saat dana beku dipindahkan, bunga ikut serta dan deposito ditutup
     @Override
     protected BigDecimal danaYangDipindahkan() {
@@ -137,6 +140,7 @@ public class Deposito extends Rekening {
         kosongkanSaldo();
     }
 
+    // [OOP - Polymorphism (Overloading)] Overloading method cairkan() dengan variasi parameter tanggal dan opsi detail.
     // Pencairan deposito menggunakan tanggal sebenarnya
     public BigDecimal cairkan() {
         return cairkan(LocalDate.now(), true);
@@ -151,19 +155,17 @@ public class Deposito extends Rekening {
      * @param tampilkanDetail false dipakai service agar tidak mencetak dua kali
      */
     public BigDecimal cairkan(LocalDate tanggalPencairan,
-                              boolean tampilkanDetail) {
+            boolean tampilkanDetail) {
 
         if (tanggalPencairan == null) {
             throw new IllegalArgumentException(
-                "Tanggal pencairan tidak boleh kosong!"
-            );
+                    "Tanggal pencairan tidak boleh kosong!");
         }
 
         if (getStatus() != StatusRekening.AKTIF) {
             throw new IllegalStateException(
-                "Deposito " + getStatus()
-                + " tidak dapat dicairkan lewat pencairan biasa!"
-            );
+                    "Deposito " + getStatus()
+                            + " tidak dapat dicairkan lewat pencairan biasa!");
         }
 
         if (sudahDicairkan) {
@@ -200,8 +202,8 @@ public class Deposito extends Rekening {
         System.out.println("Nominal Deposito : Rp " + nominalDeposito);
         System.out.println("Tenor            : " + tenor + " bulan");
         System.out.println("Bunga            : " +
-            sukuBunga.multiply(new BigDecimal("100")) +
-            "% per tahun");
+                sukuBunga.multiply(new BigDecimal("100")) +
+                "% per tahun");
         System.out.println("Jatuh Tempo      : " + tanggalJatuhTempo);
         System.out.println("Bunga Deposito   : Rp " + hitungBunga());
     }

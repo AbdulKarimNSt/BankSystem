@@ -4,8 +4,10 @@ package com.banksystem.model;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+// [OOP - Inheritance] Subclass Tabungan mewarisi atribut dan perilaku dasar dari superclass Rekening.
 public class Tabungan extends Rekening {
 
+    // [OOP - Encapsulation] Atribut khusus Tabungan dibuat private dengan akses melalui getter/setter.
     private BigDecimal saldoMinimum;
     private BigDecimal sukuBunga;
     private BigDecimal biayaAdministrasi;
@@ -54,6 +56,7 @@ public class Tabungan extends Rekening {
         }
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override Rekening.tarik() dengan aturan saldo minimum Tabungan.
     // Method tarik tunai
     @Override
     public boolean tarik(BigDecimal nominal) {
@@ -87,6 +90,7 @@ public class Tabungan extends Rekening {
         return true;
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override Rekening.hitungBunga() dengan rumus bunga Tabungan.
     // Method menghitung bunga
     @Override
     public BigDecimal hitungBunga() {

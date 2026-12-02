@@ -5,6 +5,7 @@ import java.util.regex.Pattern;
 
 public class Nasabah {
 
+    // [OOP - Encapsulation] Data nasabah dibuat private agar integritasnya terjaga lewat constructor dan setter bervalidasi.
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
@@ -67,6 +68,7 @@ public class Nasabah {
         return nasabah;
     }
 
+    // [OOP - Encapsulation] Getter/Setter untuk mengakses dan memvalidasi perubahan data nasabah.
     public String getIdNasabah() {
         return idNasabah;
     }

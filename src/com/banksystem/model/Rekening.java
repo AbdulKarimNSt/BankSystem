@@ -6,8 +6,10 @@ import com.banksystem.Interface.Bungaable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+// [OOP - Abstraction] Abstract class sebagai kerangka dasar rekening yang mengimplementasikan interface Transaksiable dan Bungaable.
 public abstract class Rekening implements Transaksiable, Bungaable {
 
+    // [OOP - Encapsulation] Atribut rekening dibuat private agar hanya bisa diakses/diubah melalui method terkontrol.
     private long idDatabase;
     private String nomorRekening;
     private BigDecimal saldo;
@@ -37,6 +39,7 @@ public abstract class Rekening implements Transaksiable, Bungaable {
         this.tanggalPembukaan = LocalDate.now();
     }
 
+    // [OOP - Encapsulation] Getter untuk membaca atribut private dengan aman.
     // Getter
     public String getNomorRekening() {
         return nomorRekening;
@@ -81,6 +84,7 @@ public abstract class Rekening implements Transaksiable, Bungaable {
         this.idDatabase = idDatabase;
     }
 
+    // [OOP - Encapsulation] Setter dengan validasi agar nilai saldo, nomor, dan status tetap valid.
     public void setNomorRekening(String nomorRekening) {
         if (nomorRekening == null || nomorRekening.trim().isEmpty()) {
             throw new IllegalArgumentException("Nomor rekening tidak valid!");
@@ -120,6 +124,7 @@ public abstract class Rekening implements Transaksiable, Bungaable {
         return status == StatusRekening.DITUTUP;
     }
 
+    // [OOP - Encapsulation] Penjagaan status internal sebelum transaksi dijalankan.
     // Penjagaan status untuk transaksi biasa
     protected void pastikanAktif() {
         if (status != StatusRekening.AKTIF) {
@@ -129,6 +134,7 @@ public abstract class Rekening implements Transaksiable, Bungaable {
         }
     }
 
+    // [OOP - Polymorphism (Overriding)] Implementasi default Transaksiable.setor(); dapat di-override subclass (mis. Deposito).
     // Proses setoran
     @Override
     public void setor(BigDecimal nominal) {
@@ -205,6 +211,7 @@ public abstract class Rekening implements Transaksiable, Bungaable {
         tambahSaldo(nominal);
     }
 
+    // [OOP - Polymorphism (Overriding)] Hook method yang dapat di-override subclass (mis. Deposito menyertakan bunga).
     // Nominal yang dipindahkan saat rekening dibekukan.
     // Deposito meng-override ini agar bunga ikut ikut dipindahkan.
     protected BigDecimal danaYangDipindahkan() {
@@ -260,6 +267,7 @@ public abstract class Rekening implements Transaksiable, Bungaable {
         return nominal;
     }
 
+    // [OOP - Encapsulation] Perubahan status rekening dijaga aturan bisnis (tidak bisa ubah jika DITUTUP, tutup wajib saldo 0).
     // Mengaktifkan kembali rekening yang dibekukan
     public void aktifkanRekening() {
         if (status == StatusRekening.DITUTUP) {
@@ -295,6 +303,7 @@ public abstract class Rekening implements Transaksiable, Bungaable {
         status = StatusRekening.DITUTUP;
     }
 
+    // [OOP - Abstraction & Polymorphism] Method abstract yang wajib di-override oleh tiap subclass (Tabungan, Giro, Deposito).
     @Override
     public abstract boolean tarik(BigDecimal nominal);
 

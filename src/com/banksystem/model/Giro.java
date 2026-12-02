@@ -4,8 +4,10 @@ package com.banksystem.model;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+// [OOP - Inheritance] Subclass Giro mewarisi atribut dan perilaku dasar dari superclass Rekening.
 public class Giro extends Rekening {
 
+    // [OOP - Encapsulation] Atribut khusus Giro dibuat private dengan akses melalui getter/setter.
     private BigDecimal biayaAdministrasi;
     private BigDecimal limitTransaksi;
     private BigDecimal sukuBunga;
@@ -53,6 +55,7 @@ public class Giro extends Rekening {
         }
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override Rekening.tarik() dengan aturan limit transaksi Giro.
     // Method tarik tunai
     @Override
     public boolean tarik(BigDecimal nominal) {
@@ -88,6 +91,7 @@ public class Giro extends Rekening {
         return true;
     }
 
+    // [OOP - Polymorphism (Overriding)] Meng-override Rekening.hitungBunga() dengan rumus bunga Giro.
     // Method menghitung bunga
     @Override
     public BigDecimal hitungBunga() {

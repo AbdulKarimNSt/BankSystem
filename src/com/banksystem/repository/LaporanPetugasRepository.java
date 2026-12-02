@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 
+// [OOP - Abstraction] Interface repository sebagai kontrak akses data LaporanPetugas tanpa detail SQL/JDBC.
 public interface LaporanPetugasRepository {
 
     List<LaporanPetugas> findAll(Connection conn) throws SQLException;

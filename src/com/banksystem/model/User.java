@@ -4,6 +4,7 @@ import com.banksystem.service.PasswordUtil;
 
 public class User {
 
+    // [OOP - Encapsulation] Data akun dan hash password dibuat private.
     private String idUser;
     private String username;
     private String password;
@@ -57,6 +58,7 @@ public class User {
         return status;
     }
 
+    // [OOP - Encapsulation] Perubahan password melalui constructor/setter otomatis di-hash di dalam class.
     // Setter
     public void setUsername(String username) {
         this.username = username;

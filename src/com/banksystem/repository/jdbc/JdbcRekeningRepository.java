@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
+// [OOP - Abstraction & Polymorphism] Implementasi konkret RekeningRepository berbasis JDBC; mengembalikan subclass Tabungan/Giro/Deposito sebagai Rekening.
 public class JdbcRekeningRepository implements RekeningRepository {
 
     private static final String KOLOM =

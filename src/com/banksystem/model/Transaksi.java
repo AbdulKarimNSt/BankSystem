@@ -6,6 +6,7 @@ import java.time.format.DateTimeFormatter;
 
 public class Transaksi {
 
+    // [OOP - Encapsulation] Seluruh atribut transaksi dibuat private dan diakses melalui getter/setter.
     private long idDatabase;
     private String idTransaksi;
     private String jenisTransaksi;
@@ -23,6 +24,7 @@ public class Transaksi {
     /** Nomor rekening yang terkait, dipisah panah bila ada sumber dan tujuan. */
     private String rekeningTerkait;
 
+    // [OOP - Polymorphism (Overloading)] Overloading constructor untuk transaksi baru dan data dari database.
     public Transaksi(String idTransaksi, String jenisTransaksi,
                      BigDecimal nominal, String keterangan) {
 

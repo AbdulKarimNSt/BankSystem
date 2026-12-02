@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.function.Function;
 
+// [OOP - Abstraction] Interface repository sebagai kontrak akses data agar service terpisah dari detail SQL/JDBC.
 public interface RekeningRepository {
 
     List<Rekening> findAll(

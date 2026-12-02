@@ -29,6 +29,7 @@ import java.util.regex.Pattern;
  */
 public class TransaksiService {
 
+    // [OOP - Encapsulation] State internal dan dependensi service dibuat private.
     private static final Pattern NOMOR_REKENING = Pattern.compile("\\b\\d{6,}\\b");
 
     private List<Transaksi> daftarTransaksi;
@@ -192,6 +193,7 @@ public class TransaksiService {
     // Operasi bank
     // ---------------------------------------------------------------
 
+    // [OOP - Polymorphism] Memanggil rekening.setor() pada tipe induk Rekening; perilaku menyesuaikan subclass saat runtime.
     // Setoran tunai
     public boolean setor(Rekening rekening, BigDecimal nominal) {
 
@@ -237,6 +239,7 @@ public class TransaksiService {
         }
     }
 
+    // [OOP - Polymorphism] Memanggil rekening.tarik() pada tipe induk Rekening; tiap subclass (Tabungan/Giro/Deposito) menjalankan aturannya masing-masing.
     // Penarikan tunai
     public boolean tarik(Rekening rekening, BigDecimal nominal) {
 
@@ -296,6 +299,7 @@ public class TransaksiService {
         }
     }
 
+    // [OOP - Polymorphism (Overloading)] Overloading method transfer() dengan dan tanpa parameter catatan.
     // Transfer antar rekening
     public boolean transfer(
             Rekening pengirim,
@@ -428,6 +432,7 @@ public class TransaksiService {
         return keterangan + " | Catatan: " + bersih;
     }
 
+    // [OOP - Polymorphism (Overloading)] Overloading method cairkanDeposito() untuk tanggal sekarang dan tanggal simulasi.
     // Pencairan deposito menggunakan tanggal sebenarnya
     public boolean cairkanDeposito(
             Deposito deposito,
@@ -628,6 +633,7 @@ public class TransaksiService {
         System.out.println("================================");
     }
 
+    // [OOP - Polymorphism] Memanggil pindahkanDanaBekuKe() lewat tipe induk Rekening; Deposito otomatis menyertakan bunga.
     /**
      * Memindahkan seluruh dana rekening DIBEKUKAN ke rekening tujuan AKTIF.
      * Prosedur ini sengaja melewati pengecekan status AKTIF pada sumber,
