@@ -38,7 +38,7 @@
                 <input type="search" id="rekeningQ" name="rekeningQ" th:value="${filterRekeningQ}"
                        placeholder="Nomor rekening, nama nasabah, atau jenis..." aria-label="Cari rekening">
             </div>
-            <div class="actions" style="align-self:end; margin-bottom:14px;">
+            <div class="report-filter-actions">
                 <button type="submit">Terapkan</button>
                 <a class="button button-secondary" th:href="@{/laporan}">Reset</a>
             </div>
@@ -47,9 +47,10 @@
 
     <div class="card" th:if="${nasabahDipilih != null}">
         <h2>Data Nasabah</h2>
-        <table>
-            <tbody>
-                <tr><th style="width:180px;">ID Nasabah</th><td th:text="${nasabahDipilih.idNasabah}">-</td></tr>
+        <div class="table-wrap">
+            <table class="kv-table">
+                <tbody>
+                    <tr><th>ID Nasabah</th><td th:text="${nasabahDipilih.idNasabah}">-</td></tr>
                 <tr><th>NIK</th><td th:text="${nasabahDipilih.nik}">-</td></tr>
                 <tr><th>Nama</th><td th:text="${nasabahDipilih.nama}">-</td></tr>
                 <tr><th>Telepon</th><td th:text="${nasabahDipilih.noTelepon}">-</td></tr>
@@ -64,13 +65,15 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </div>
 
     <div class="card" th:if="${rekeningDipilih != null}">
         <h2>Data Rekening</h2>
-        <table>
-            <tbody>
-                <tr><th style="width:180px;">Nomor Rekening</th><td th:text="${rekeningDipilih.nomorRekening}">-</td></tr>
+        <div class="table-wrap">
+            <table class="kv-table">
+                <tbody>
+                    <tr><th>Nomor Rekening</th><td th:text="${rekeningDipilih.nomorRekening}">-</td></tr>
                 <tr><th>Nasabah</th><td th:text="${rekeningDipilih.nasabah != null ? rekeningDipilih.nasabah.nama : '-'}">-</td></tr>
                 <tr><th>Jenis</th><td th:text="${rekeningDipilih.jenis}">-</td></tr>
                 <tr><th>Saldo</th><td th:text="${@formatUang.rupiah(rekeningDipilih.saldo)}">Rp0</td></tr>
@@ -84,12 +87,14 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </div>
 
-    <div class="card" style="margin-top:22px;">
+    <div class="card">
         <h2 th:text="'Rincian Transaksi - ' + ${ringkasanFilter}">Rincian Transaksi</h2>
         <p class="muted">Transaksi berhasil dikelompokkan berdasarkan jenis pada cakupan laporan yang dipilih.</p>
-        <table>
+        <div class="table-wrap">
+            <table>
             <thead>
                 <tr><th>Jenis</th><th class="angka">Jumlah</th><th class="angka">Total Nominal</th></tr>
             </thead>
@@ -101,11 +106,13 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </div>
 
     <div class="card">
         <h2 th:text="'Rekening dalam Laporan (' + ${#lists.size(rekeningLaporan)} + ')'">Rekening</h2>
-        <table>
+        <div class="table-wrap">
+            <table>
             <thead>
                 <tr>
                     <th>Nomor</th>
@@ -132,6 +139,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </div>
 
     <div class="card">
@@ -139,7 +147,8 @@
         <p class="muted" th:if="${filterNasabahQ != '' or filterRekeningQ != ''}">
             Transaksi difilter berdasarkan nomor rekening yang tercantum pada keterangan transaksi.
         </p>
-        <table>
+        <div class="table-wrap">
+            <table>
             <thead>
                 <tr>
                     <th>No</th>
@@ -176,6 +185,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </div>
 </main>
 

@@ -17,27 +17,29 @@
         &middot; NIK <span th:text="${nasabah.nik}">3271</span></p>
 
     <div class="card">
-        <div class="grid">
-            <div><div class="label muted">Nama</div><div th:text="${nasabah.nama}">-</div></div>
-            <div><div class="label muted">Telepon</div><div th:text="${nasabah.noTelepon == null ? '-' : nasabah.noTelepon}">-</div></div>
-            <div><div class="label muted">Email</div><div th:text="${nasabah.email}">-</div></div>
-            <div>
-                <div class="label muted">Status</div>
-                <span class="badge badge-aktif" th:if="${nasabah.aktif}" th:text="${nasabah.status}">AKTIF</span>
-                <span class="badge badge-beku" th:if="${nasabah.dibekukan}" th:text="${nasabah.status}">DIBEKUKAN</span>
-                <span class="badge badge-tutup" th:if="${nasabah.ditutup}" th:text="${nasabah.status}">DITUTUP</span>
+        <div class="detail-grid">
+            <div class="detail-item"><div class="label">Nama</div><div class="detail-value" th:text="${nasabah.nama}">-</div></div>
+            <div class="detail-item"><div class="label">Telepon</div><div class="detail-value" th:text="${nasabah.noTelepon == null ? '-' : nasabah.noTelepon}">-</div></div>
+            <div class="detail-item"><div class="label">Email</div><div class="detail-value" th:text="${nasabah.email}">-</div></div>
+            <div class="detail-item">
+                <div class="label">Status</div>
+                <div>
+                    <span class="badge badge-aktif" th:if="${nasabah.aktif}" th:text="${nasabah.status}">AKTIF</span>
+                    <span class="badge badge-beku" th:if="${nasabah.dibekukan}" th:text="${nasabah.status}">DIBEKUKAN</span>
+                    <span class="badge badge-tutup" th:if="${nasabah.ditutup}" th:text="${nasabah.status}">DITUTUP</span>
+                </div>
             </div>
-            <div style="grid-column: 1 / -1;" th:if="${nasabah.alamat != null}">
-                <div class="label muted">Alamat</div>
-                <div th:text="${nasabah.alamat}">-</div>
+            <div class="detail-item detail-full" th:if="${nasabah.alamat != null}">
+                <div class="label">Alamat</div>
+                <div class="detail-value" th:text="${nasabah.alamat}">-</div>
             </div>
-            <div style="grid-column: 1 / -1;" th:if="${nasabah.tanggalDitutup != null}">
-                <div class="label muted">Ditutup pada</div>
-                <div th:text="${nasabah.tanggalDitutup} + ' &middot; ' + ${nasabah.keteranganPenutupan == null ? '-' : nasabah.keteranganPenutupan}">-</div>
+            <div class="detail-item detail-full" th:if="${nasabah.tanggalDitutup != null}">
+                <div class="label">Ditutup pada</div>
+                <div class="detail-value" th:text="${nasabah.tanggalDitutup} + ' &middot; ' + ${nasabah.keteranganPenutupan == null ? '-' : nasabah.keteranganPenutupan}">-</div>
             </div>
         </div>
 
-        <div class="actions" style="margin-top: 20px;">
+        <div class="actions">
             <a class="button button-secondary"
                th:href="@{/nasabah/{nik}/edit(nik=${nasabah.nik})}">Ubah Data</a>
 
@@ -69,7 +71,8 @@
 
     <div class="card">
         <h2>Rekening Milik Nasabah</h2>
-        <table>
+        <div class="table-wrap">
+            <table>
             <thead>
                 <tr>
                     <th>Nomor</th>
@@ -99,6 +102,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </div>
 </main>
 

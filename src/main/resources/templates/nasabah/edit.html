@@ -32,14 +32,14 @@
                     <input type="email" id="email" name="email"
                            th:value="${nasabah.email}" required>
                 </div>
-                <div style="grid-column: 1 / -1;">
+                <div class="field-full">
                     <label for="alamat">Alamat</label>
                     <textarea id="alamat" name="alamat" rows="3"
                               th:text="${nasabah.alamat}"></textarea>
                 </div>
             </div>
 
-            <div class="actions" style="margin-top: 8px;">
+            <div class="form-actions">
                 <button type="submit">Simpan Perubahan</button>
                 <a class="button button-secondary"
                    th:href="@{/nasabah/{nik}/detail(nik=${nik})}">Batal</a>

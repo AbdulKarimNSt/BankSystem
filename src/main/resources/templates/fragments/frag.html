@@ -21,7 +21,8 @@
 
         <nav class="sidebar-nav" aria-label="Navigasi utama">
             <a class="nav-item" th:classappend="${active == 'beranda'} ? 'active'"
-               th:href="@{/dashboard}" th:attrappend="aria-current=${active == 'beranda'} ? 'page' : null">
+               th:href="@{/dashboard}" title="Beranda"
+               th:attrappend="aria-current=${active == 'beranda'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -34,7 +35,8 @@
             </a>
 
             <a class="nav-item" th:classappend="${active == 'nasabah'} ? 'active'"
-               th:href="@{/nasabah}" th:attrappend="aria-current=${active == 'nasabah'} ? 'page' : null">
+               th:href="@{/nasabah}" title="Nasabah"
+               th:attrappend="aria-current=${active == 'nasabah'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -47,7 +49,8 @@
             </a>
 
             <a class="nav-item" th:classappend="${active == 'rekening'} ? 'active'"
-               th:href="@{/rekening}" th:attrappend="aria-current=${active == 'rekening'} ? 'page' : null">
+               th:href="@{/rekening}" title="Rekening"
+               th:attrappend="aria-current=${active == 'rekening'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -60,7 +63,8 @@
             </a>
 
             <a class="nav-item" th:classappend="${active == 'transaksi'} ? 'active'"
-               th:href="@{/transaksi}" th:attrappend="aria-current=${active == 'transaksi'} ? 'page' : null">
+               th:href="@{/transaksi}" title="Transaksi"
+               th:attrappend="aria-current=${active == 'transaksi'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -72,7 +76,8 @@
             </a>
 
             <a class="nav-item" th:classappend="${active == 'tentang-kami'} ? 'active'"
-               th:href="@{/tentang-kami}" th:attrappend="aria-current=${active == 'tentang-kami'} ? 'page' : null">
+               th:href="@{/tentang-kami}" title="Tentang Kami"
+               th:attrappend="aria-current=${active == 'tentang-kami'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -86,7 +91,8 @@
 
             <a class="nav-item" th:if="${user != null and user.petugas}"
                th:classappend="${active == 'lapor'} ? 'active'"
-               th:href="@{/lapor}" th:attrappend="aria-current=${active == 'lapor'} ? 'page' : null">
+               th:href="@{/lapor}" title="Lapor Admin"
+               th:attrappend="aria-current=${active == 'lapor'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -99,7 +105,8 @@
 
             <a class="nav-item" th:if="${user != null and user.admin}"
                th:classappend="${active == 'laporan-petugas' or active == 'lapor-masuk'} ? 'active'"
-               th:href="@{/lapor/masuk}" th:attrappend="aria-current=${active == 'lapor-masuk'} ? 'page' : null">
+               th:href="@{/lapor/masuk}" title="Laporan Petugas"
+               th:attrappend="aria-current=${active == 'laporan-petugas' or active == 'lapor-masuk'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -112,7 +119,8 @@
 
             <a class="nav-item" th:if="${user != null and user.admin}"
                th:classappend="${active == 'laporan'} ? 'active'"
-               th:href="@{/laporan}" th:attrappend="aria-current=${active == 'laporan'} ? 'page' : null">
+               th:href="@{/laporan}" title="Laporan"
+               th:attrappend="aria-current=${active == 'laporan'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -124,7 +132,8 @@
 
             <a class="nav-item" th:if="${user != null and user.admin}"
                th:classappend="${active == 'ringkasan'} ? 'active'"
-               th:href="@{/laporan/ringkasan}" th:attrappend="aria-current=${active == 'ringkasan'} ? 'page' : null">
+               th:href="@{/laporan/ringkasan}" title="Ringkasan Bank"
+               th:attrappend="aria-current=${active == 'ringkasan'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -137,7 +146,8 @@
 
             <a class="nav-item" th:if="${user != null and user.admin}"
                th:classappend="${active == 'pengguna'} ? 'active'"
-               th:href="@{/user}" th:attrappend="aria-current=${active == 'pengguna'} ? 'page' : null">
+               th:href="@{/user}" title="Pengguna"
+               th:attrappend="aria-current=${active == 'pengguna'} ? 'page' : null">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
@@ -151,7 +161,7 @@
         </nav>
 
         <div class="sidebar-footer">
-            <a class="nav-item nav-logout" th:href="@{/logout}">
+            <a class="nav-item nav-logout" th:href="@{/logout}" title="Keluar">
                 <span class="nav-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">

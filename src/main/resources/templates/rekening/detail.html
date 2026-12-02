@@ -17,30 +17,32 @@
         &middot; <span th:text="${rekening.nasabah.nama}">Nasabah</span></p>
 
     <div class="card">
-        <div class="grid">
-            <div><div class="label muted">Saldo</div><div th:text="${@formatUang.rupiah(rekening.saldo)}">Rp0</div></div>
-            <div>
-                <div class="label muted">Status</div>
-                <span class="badge badge-aktif" th:if="${rekening.aktif}" th:text="${rekening.status}">AKTIF</span>
-                <span class="badge badge-beku" th:if="${rekening.dibekukan}" th:text="${rekening.status}">DIBEKUKAN</span>
-                <span class="badge badge-tutup" th:if="${rekening.ditutup}" th:text="${rekening.status}">DITUTUP</span>
+        <div class="detail-grid">
+            <div class="detail-item"><div class="label">Saldo</div><div class="detail-value" th:text="${@formatUang.rupiah(rekening.saldo)}">Rp0</div></div>
+            <div class="detail-item">
+                <div class="label">Status</div>
+                <div>
+                    <span class="badge badge-aktif" th:if="${rekening.aktif}" th:text="${rekening.status}">AKTIF</span>
+                    <span class="badge badge-beku" th:if="${rekening.dibekukan}" th:text="${rekening.status}">DIBEKUKAN</span>
+                    <span class="badge badge-tutup" th:if="${rekening.ditutup}" th:text="${rekening.status}">DITUTUP</span>
+                </div>
             </div>
-            <div><div class="label muted">Tanggal Buka</div><div th:text="${rekening.tanggalPembukaan}">-</div></div>
-            <div th:if="${deposito}">
-                <div class="label muted">Nominal Pokok</div>
-                <div th:text="${@formatUang.rupiah(rekening.nominalDeposito)}">Rp0</div>
+            <div class="detail-item"><div class="label">Tanggal Buka</div><div class="detail-value" th:text="${rekening.tanggalPembukaan}">-</div></div>
+            <div class="detail-item" th:if="${deposito}">
+                <div class="label">Nominal Pokok</div>
+                <div class="detail-value" th:text="${@formatUang.rupiah(rekening.nominalDeposito)}">Rp0</div>
             </div>
-            <div th:if="${deposito}">
-                <div class="label muted">Bunga Deposito</div>
-                <div th:text="${@formatUang.rupiah(rekening.hitungBunga())}">Rp0</div>
+            <div class="detail-item" th:if="${deposito}">
+                <div class="label">Bunga Deposito</div>
+                <div class="detail-value" th:text="${@formatUang.rupiah(rekening.hitungBunga())}">Rp0</div>
             </div>
-            <div th:if="${deposito}">
-                <div class="label muted">Jatuh Tempo</div>
-                <div th:text="${rekening.tanggalJatuhTempo}">-</div>
+            <div class="detail-item" th:if="${deposito}">
+                <div class="label">Jatuh Tempo</div>
+                <div class="detail-value" th:text="${rekening.tanggalJatuhTempo}">-</div>
             </div>
-            <div th:if="${deposito}">
-                <div class="label muted">Total Pencairan</div>
-                <div th:text="${@formatUang.rupiah(rekening.hitungTotalPencairan())}">Rp0</div>
+            <div class="detail-item" th:if="${deposito}">
+                <div class="label">Total Pencairan</div>
+                <div class="detail-value" th:text="${@formatUang.rupiah(rekening.hitungTotalPencairan())}">Rp0</div>
             </div>
         </div>
     </div>
@@ -50,7 +52,7 @@
         <div class="form-grid">
             <form th:action="@{/rekening/{nomor}/setor(nomor=${rekening.nomorRekening})}" method="post">
                 <label for="nominalSetor">Nominal Setoran</label>
-                <div class="form-inline">
+                <div class="form-inline tx-inline">
                     <input type="number" id="nominalSetor" name="nominal"
                            min="0.01" step="0.01" placeholder="0.00" required>
                     <button type="submit">Setor</button>
@@ -58,7 +60,7 @@
             </form>
             <form th:action="@{/rekening/{nomor}/tarik(nomor=${rekening.nomorRekening})}" method="post">
                 <label for="nominalTarik">Nominal Penarikan</label>
-                <div class="form-inline">
+                <div class="form-inline tx-inline">
                     <input type="number" id="nominalTarik" name="nominal"
                            min="0.01" step="0.01" placeholder="0.00" required>
                     <button type="submit">Tarik</button>
