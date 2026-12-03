@@ -8,7 +8,10 @@ import java.time.LocalDate;
 public class Deposito extends Rekening {
 
     // [OOP - Encapsulation] Atribut khusus Deposito dibuat private dan divalidasi (minimal nominal & tenor).
-    private static final BigDecimal MINIMAL_DEPOSITO = new BigDecimal("1000000");
+    public static final BigDecimal MINIMAL_DEPOSITO =
+            new BigDecimal("1000000");
+    public static final BigDecimal SUKU_BUNGA_DEFAULT =
+            new BigDecimal("0.06");
 
     private BigDecimal nominalDeposito;
     private BigDecimal sukuBunga;
@@ -23,7 +26,7 @@ public class Deposito extends Rekening {
         super(nomorRekening, validasiNominal(nominalDeposito), nasabah);
 
         this.nominalDeposito = nominalDeposito;
-        this.sukuBunga = new BigDecimal("0.06");
+        this.sukuBunga = SUKU_BUNGA_DEFAULT;
         this.tenor = validasiTenor(tenor);
         this.tanggalJatuhTempo = LocalDate.now().plusMonths(this.tenor);
         this.sudahDicairkan = false;

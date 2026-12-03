@@ -242,9 +242,82 @@ public class NasabahService {
         target.setAlamat(sumber.getAlamat());
         target.setNoTelepon(sumber.getNoTelepon());
         target.setEmail(sumber.getEmail());
+        target.setPinHash(sumber.getPinHash());
         target.setStatus(sumber.getStatus());
         target.setTanggalDitutup(sumber.getTanggalDitutup());
         target.setKeteranganPenutupan(sumber.getKeteranganPenutupan());
+    }
+
+    // ---------------------------------------------------------------
+    // PIN nasabah
+    // ---------------------------------------------------------------
+
+    /** Apakah nasabah sudah memiliki PIN tersimpan. */
+    public boolean punyaPin(String idNasabah) {
+        Nasabah nasabah = cariNasabahById(idNasabah);
+        return nasabah != null && nasabah.punyaPin();
+    }
+
+    /** Memasang PIN pertama kali untuk nasabah yang belum memiliki PIN. */
+    public boolean pasangPin(String idNasabah, String pin) {
+        Nasabah nasabah = cariNasabahById(idNasabah);
+
+        if (nasabah == null || nasabah.isDitutup()) {
+            return false;
+        }
+
+        if (nasabah.punyaPin() || !PinUtil.valid(pin)) {
+            return false;
+        }
+
+        return simpanPin(nasabah, PinUtil.hash(pin));
+    }
+
+    /** Mengubah PIN; PIN lama wajib benar agar tidak bisa diganti sepihak. */
+    public boolean ubahPin(String idNasabah, String pinLama, String pinBaru) {
+        Nasabah nasabah = cariNasabahById(idNasabah);
+
+        if (nasabah == null || nasabah.isDitutup()) {
+            return false;
+        }
+
+        if (!PinUtil.valid(pinBaru) || !verifikasiPin(idNasabah, pinLama)) {
+            return false;
+        }
+
+        return simpanPin(nasabah, PinUtil.hash(pinBaru));
+    }
+
+    /** Memverifikasi PIN nasabah dengan hash tersimpan. */
+    public boolean verifikasiPin(String idNasabah, String pin) {
+        Nasabah nasabah = cariNasabahById(idNasabah);
+
+        if (nasabah == null || !nasabah.punyaPin()) {
+            return false;
+        }
+
+        return PinUtil.cocok(pin, nasabah.getPinHash());
+    }
+
+    /** Menyimpan hash PIN baru ke database (atau memori saat mode pengujian). */
+    private boolean simpanPin(Nasabah nasabah, String hashPin) {
+
+        if (!dbMode()) {
+            nasabah.setPinHash(hashPin);
+            return true;
+        }
+
+        try (UnitOfWork uow = UnitOfWork.mulai()) {
+            nasabah.setPinHash(hashPin);
+            nasabahRepo.update(uow.getConnection(), nasabah);
+            uow.commit();
+            return true;
+
+        } catch (SQLException e) {
+            System.out.println("Gagal menyimpan PIN: " + e.getMessage());
+            pulihkan();
+            return false;
+        }
     }
 
     // Mengubah data nasabah

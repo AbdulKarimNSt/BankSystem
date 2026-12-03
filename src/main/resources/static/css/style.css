@@ -611,6 +611,122 @@ body.tema-admin .user-chip {
     color: #8E2C22;
 }
 
+/* ---------- Popup notifikasi ---------- */
+
+.popup-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(20, 20, 20, .45);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    animation: popupFade .18s ease-out;
+}
+
+.popup-card {
+    position: relative;
+    width: min(420px, 100%);
+    padding: 30px 28px 24px;
+    border-radius: var(--radius);
+    border: 1px solid var(--garis);
+    background: var(--permukaan);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .28);
+    text-align: center;
+    animation: popupMasuk .22s ease-out;
+}
+
+.popup-icon {
+    display: grid;
+    place-items: center;
+    width: 62px;
+    height: 62px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+}
+
+.popup-icon svg {
+    width: 30px;
+    height: 30px;
+}
+
+.popup-sukses .popup-icon {
+    background: #EAF6EE;
+    color: #1E5E3A;
+}
+
+.popup-error .popup-icon {
+    background: #FBEAE8;
+    color: #8E2C22;
+}
+
+.popup-card h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+}
+
+.popup-sukses h2 {
+    color: #1E5E3A;
+}
+
+.popup-error h2 {
+    color: #8E2C22;
+}
+
+.popup-card p {
+    margin: 0 0 22px;
+    color: var(--teks-kedua);
+    font-size: 14.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.popup-card .button {
+    min-width: 120px;
+}
+
+.popup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.popup-hide {
+    animation: popupFade .18s ease-in reverse forwards;
+}
+
+@keyframes popupFade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes popupMasuk {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(.97);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .popup-card {
+        padding: 26px 20px 20px;
+    }
+}
+
 .container {
     flex: 1 0 auto;
     width: 100%;
@@ -844,6 +960,26 @@ td .muted {
 table th.angka,
 table th.text-right {
     text-align: right;
+}
+
+/* ---------- Urutan tabel ---------- */
+
+.sort-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.sort-link:hover,
+.sort-link:focus-visible {
+    color: var(--warna-utama);
+}
+
+.sort-arrow {
+    font-size: 9px;
+    line-height: 1;
 }
 
 .stat .value,
@@ -2247,6 +2383,179 @@ body.login-body {
     }
 }
 
+/* ---------- Bukti transaksi ---------- */
+
+.bukti-page {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+.bukti-card {
+    padding: 26px 30px 24px;
+    border: 1px solid var(--garis);
+    border-radius: var(--radius);
+    background: var(--permukaan);
+    box-shadow: var(--bayangan);
+}
+
+.bukti-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--garis-kuat);
+}
+
+.bukti-head .brand-mark {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    font-size: 19px;
+}
+
+.bukti-brand {
+    display: grid;
+    gap: 1px;
+    line-height: 1.3;
+}
+
+.bukti-brand strong {
+    font-size: 17px;
+    letter-spacing: .2px;
+}
+
+.bukti-brand small {
+    color: var(--teks-kedua);
+    font-size: 10.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.bukti-status {
+    margin-left: auto;
+}
+
+.bukti-title {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 20px 0 16px;
+}
+
+.bukti-title h2 {
+    margin: 0 0 2px;
+    font-size: 20px;
+}
+
+.bukti-title p {
+    margin: 0;
+    font-size: 12.5px;
+}
+
+.bukti-id {
+    flex: 0 0 auto;
+    padding: 4px 10px;
+    border: 1px dashed var(--garis-kuat);
+    border-radius: 8px;
+    color: var(--teks-kedua);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    font-variant-numeric: tabular-nums;
+}
+
+.bukti-nominal {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 18px;
+    padding: 16px 18px;
+    border: 1px solid var(--garis);
+    border-radius: 12px;
+    background: var(--peringatan-bg);
+    text-align: center;
+}
+
+.bukti-nominal span {
+    color: var(--peringatan-teks);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.bukti-nominal strong {
+    color: var(--peringatan-teks);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.bukti-detail {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.bukti-detail th,
+.bukti-detail td {
+    padding: 9px 0;
+    border: 0;
+    border-bottom: 1px solid var(--garis);
+    text-align: left;
+    vertical-align: top;
+}
+
+.bukti-detail th {
+    width: 170px;
+    padding-right: 16px;
+    background: transparent;
+    color: var(--teks-kedua);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: normal;
+}
+
+.bukti-detail td {
+    color: var(--teks);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.bukti-detail tr:last-child th,
+.bukti-detail tr:last-child td {
+    border-bottom: 0;
+}
+
+.bukti-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 20px;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--garis-kuat);
+    color: var(--teks-kedua);
+    font-size: 11.5px;
+}
+
+.bukti-foot p {
+    margin: 0;
+    max-width: 430px;
+}
+
+.bukti-print-time {
+    white-space: nowrap;
+}
+
+.bukti-actions {
+    margin-top: 18px;
+}
+
 /* ---------- Cetak ---------- */
 
 @media print {
@@ -2263,6 +2572,7 @@ body.login-body {
     .topbar,
     .app-footer,
     .flash-area,
+    .popup-layer,
     .no-print,
     .quick-actions,
     .section-heading > a,
@@ -2292,6 +2602,39 @@ body.login-body {
 
     .card:first-of-type {
         border-top: 0;
+    }
+
+    .bukti-page {
+        max-width: none;
+        margin: 0;
+    }
+
+    .bukti-card {
+        padding: 16px 18px;
+        border: 1px solid #999999;
+        border-radius: 0;
+        background: #FFFFFF;
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .bukti-head {
+        border-bottom-color: #000000;
+    }
+
+    .bukti-nominal {
+        border-color: #999999;
+        background: #F2F2F2;
+    }
+
+    .bukti-detail th,
+    .bukti-detail td {
+        border-bottom-color: #CCCCCC;
+    }
+
+    .bukti-foot {
+        border-top-color: #999999;
     }
 
     h2 {

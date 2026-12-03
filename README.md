@@ -46,7 +46,8 @@ dipisah menjadi layer `model`, `service`, `repository`, `view` (console), dan `w
 Bank Karma mensimulasikan operasional bank: pengelolaan nasabah, pembukaan rekening
 (Tabungan, Giro, Deposito), setoran, penarikan, transfer, pencairan deposito dengan
 tanggal simulasi, pemindahan dana beku, bunga dan biaya administrasi, riwayat transaksi
-(termasuk yang gagal), laporan bank, dan laporan Petugas ke Admin.
+(termasuk yang gagal), bukti transaksi cetak/PDF, PIN nasabah, laporan bank, dan laporan
+Petugas ke Admin.
 
 Prinsip pembagian kerja:
 
@@ -91,6 +92,7 @@ controller berfungsi sebagai lapisan antarmuka dan pemeriksaan akses web.
 | Tutup/arsipkan nasabah | ✅ | ✅ |
 | Hapus permanen nasabah (`DITUTUP`) | ✅ | ❌ |
 | Buka rekening (Tabungan, Giro, Deposito) | ❌ | ✅ |
+| Buat/ubah PIN nasabah (6 digit) | ❌ | ✅ |
 | Setor, tarik, transfer | ❌ | ✅ |
 | Cairkan deposito | ❌ | ✅ |
 | Pindahkan dana beku | ❌ | ✅ |
@@ -138,10 +140,16 @@ Alasan desain:
 - Tutup/arsipkan nasabah.
 - Buka rekening Tabungan, Giro, atau Deposito. Nasabah aktif dipilih lewat
   pencarian nama/NIK; field tenor hanya muncul saat jenis rekening Deposito.
-- Proses setoran, penarikan, dan transfer antar rekening. Transfer dapat
-  menyertakan catatan yang ikut tersimpan pada riwayat transaksi.
-- Cairkan deposito dengan simulasi tanggal (`YYYY-MM-DD`).
-- **Pindahkan dana beku** ke rekening Tabungan/Giro yang aktif.
+  Saat nasabah pertama kali membuka rekening, Petugas membuat PIN 6 digit;
+  untuk pembukaan berikutnya, PIN nasabah yang sama wajib diverifikasi.
+- Atur PIN nasabah dari halaman detail nasabah. Nasabah lama yang belum punya
+  PIN dapat dibuatkan PIN; mengubah PIN wajib memasukkan PIN lama.
+- Proses setoran, penarikan, dan transfer antar rekening. Setiap transaksi wajib
+  menyertakan PIN pemilik rekening sumber. Transfer dapat menyertakan catatan
+  yang ikut tersimpan pada riwayat transaksi.
+- Cairkan deposito dengan simulasi tanggal (`YYYY-MM-DD`), dengan PIN pemilik deposito.
+- **Pindahkan dana beku** ke rekening Tabungan/Giro yang aktif, dengan PIN pemilik
+  rekening sumber.
 - **Lapor ke Admin** dari beranda atau halaman Lapor Admin ketika nasabah ingin
   membekukan rekening, menutup rekening, mengalami kendala transaksi, atau
   membutuhkan perubahan data. Laporan dapat dikaitkan dengan nasabah tertentu.
@@ -371,7 +379,11 @@ target karena pengguna adalah staf.
 | Lencana status | Pil kecil dengan teks: `AKTIF`, `DIBEKUKAN`, `DITUTUP`, `BERHASIL`, `GAGAL`, `BARU`, `DIPROSES`, `SELESAI`. |
 | Transaksi gagal | Baris diberi lencana `GAGAL` merah dan alasan singkat. Tidak dicampur samar dengan yang berhasil. |
 | Petugas pelaksana | Riwayat transaksi menampilkan kolom **Petugas** berisi ID user (`U001`, `U002`, ...) dan username pelaksana, diambil dari `transaksi.user_id`. |
-| Struk | Setelah setor, tarik, atau transfer tampil ringkasan transaksi dengan tombol cetak **(rencana)**. |
+| Notifikasi transaksi | Hasil setor, tarik, transfer, pencairan deposito, pemindahan dana beku, dan proses bunga tampil sebagai **popup** di tengah layar. Popup sukses tanpa bukti menutup sendiri setelah 3,5 detik; popup sukses dengan tautan **Cetak Bukti** dan **Unduh PDF** menunggu ditutup. Popup gagal juga menunggu ditutup. Bisa ditutup lewat tombol **Tutup**, klik latar, atau tombol `Esc`. |
+| Bukti transaksi | Setiap transaksi berstatus **BERHASIL** dapat dicetak lewat tombol **Cetak** di riwayat atau **Cetak Bukti** pada popup sukses. Halaman bukti menampilkan ID, waktu, jenis, nominal, nasabah, rekening, petugas, dan keterangan, lalu dapat dicetak dengan tombol **Cetak Bukti** atau diunduh sebagai **PDF**. Transaksi gagal tidak memiliki bukti. |
+| Ketentuan produk | Halaman **Buka Rekening** menampilkan bunga dalam persen per tahun, biaya administrasi per bulan, serta saldo minimum/limit transaksi/minimal deposito sesuai jenis rekening yang dipilih. |
+| Urut riwayat | Riwayat transaksi dapat diurutkan lewat header kolom: ID, nasabah, jenis, nominal, waktu, status, petugas, dan keterangan. Klik header yang sama untuk membalik arah; pencarian tetap mempertahankan urutan. |
+| Struk PDF | Bukti transaksi **BERHASIL** dapat diunduh sebagai PDF A4 langsung dari halaman bukti atau kolom **PDF** di riwayat. Berkas dibuat server-side dengan OpenPDF dan hanya tersedia untuk transaksi berhasil. |
 | Formulir | Label di atas input, pesan galat di bawah input, jangan hanya mengandalkan warna. |
 | Tabel | Garis horizontal tipis, header kecil huruf kapital, kolom nominal rata kanan. |
 
@@ -419,8 +431,8 @@ lewat `th:classappend`, bukan di fragmen:
 <body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
 ```
 
-Shell (sidebar, topbar, flash, footer) berasal dari `fragments/frag.html` dan
-menerima judul halaman serta nama menu aktif:
+Shell (sidebar, topbar, popup notifikasi, footer) berasal dari `fragments/frag.html`
+dan menerima judul halaman serta nama menu aktif:
 
 ```html
 <div th:replace="~{fragments/frag :: header('Beranda', 'beranda')}"></div>
@@ -496,10 +508,14 @@ Schema membuat database `banksystem` dan tabel yang sudah ada:
 | Tabel         | Isi |
 |---------------|-----|
 | `users`       | Akun login, `password_hash` BCrypt, role, status |
-| `nasabah`     | Data nasabah + status + tanggal/keterangan penutupan |
+| `nasabah`     | Data nasabah + status + tanggal/keterangan penutupan + `pin_hash` BCrypt |
 | `rekening`    | Tabungan/Giro/Deposito, saldo `DECIMAL(19,2)`, status, `version` |
 | `transaksi`   | Riwayat berhasil **dan** gagal, relasi sumber/tujuan, user |
 | `laporan_petugas` | Laporan Petugas ke Admin: kategori, judul, isi, status, catatan Admin, pelaku penanganan |
+
+> **Database lama.** `schema.sql` memakai `CREATE TABLE IF NOT EXISTS`, sehingga
+> tabel `nasabah` yang sudah ada tidak otomatis mendapat kolom PIN. Jalankan sekali:
+> `ALTER TABLE nasabah ADD COLUMN pin_hash VARCHAR(100) NULL AFTER email;`
 
 Tabel berikut **belum dibuat** karena fiturnya masih **(rencana)**:
 
@@ -672,9 +688,9 @@ Halaman yang tersedia:
 |-----|-----|------|
 | `/dashboard` | Beranda sesuai role | Admin, Petugas |
 | `/keamanan` | Informasi perlindungan dan batasan keamanan aplikasi | Admin, Petugas |
-| `/nasabah` | Cari dan lihat; Admin dan Petugas dapat mengubah data dan menutup/arsipkan. Tambah hanya Petugas; bekukan, aktifkan, dan hapus permanen khusus Admin. Koreksi NIK **(rencana)** | Admin, Petugas |
-| `/rekening` | Buka rekening, detail, setor, tarik, transfer, cair deposito, pindah dana beku (Petugas); proses bunga dari detail rekening (Admin) | Admin (lihat), Petugas |
-| `/transaksi` | Riwayat transaksi berhasil dan gagal | Admin, Petugas |
+| `/nasabah` | Cari dan lihat; Admin dan Petugas dapat mengubah data dan menutup/arsipkan. Tambah hanya Petugas; bekukan, aktifkan, dan hapus permanen khusus Admin. PIN nasabah dibuat/diubah Petugas dari halaman detail. Koreksi NIK **(rencana)** | Admin, Petugas |
+| `/rekening` | Buka rekening (dengan PIN), detail, setor, tarik, transfer, cair deposito, pindah dana beku (Petugas); proses bunga dari detail rekening (Admin) | Admin (lihat), Petugas |
+| `/transaksi` | Riwayat transaksi berhasil dan gagal, termasuk unduh bukti PDF | Admin, Petugas |
 | `/laporan` | Laporan detail: pencarian nasabah/rekening, data rekening, dan riwayat transaksi | Admin |
 | `/laporan/ringkasan` | Ringkasan bank: jumlah nasabah, rekening, saldo, dan transaksi per jenis | Admin |
 | `/laporan/export` | Unduh CSV laporan detail sesuai filter nasabah/rekening | Admin |
@@ -761,6 +777,7 @@ ini responsnya bukan halaman error HTTP `403`.
 | `GET`, `POST` | `/nasabah/tambah` | Petugas | Form dan pembuatan nasabah |
 | `GET` | `/nasabah/{nik}/detail` | Login | Detail nasabah dan rekening |
 | `GET`, `POST` | `/nasabah/{nik}/edit` | Login | Tampilkan dan ubah data nasabah |
+| `POST` | `/nasabah/{nik}/pin` | Petugas | Buat PIN pertama kali atau ubah PIN (wajib PIN lama) |
 | `POST` | `/nasabah/{nik}/bekukan`, `/nasabah/{nik}/aktifkan`, `/nasabah/{nik}/hapus` | Admin | Bekukan, aktifkan, atau hapus permanen nasabah |
 | `POST` | `/nasabah/{nik}/tutup` | Login | Tutup/arsipkan nasabah |
 | `GET` | `/rekening` | Login | Cari dan tampilkan rekening |
@@ -771,7 +788,9 @@ ini responsnya bukan halaman error HTTP `403`.
 | `POST` | `/rekening/{nomor}/cair` | Petugas | Cairkan deposito |
 | `POST` | `/rekening/{nomor}/pindah` | Petugas | Pindahkan dana beku |
 | `POST` | `/rekening/{nomor}/bunga` | Admin | Proses bunga dan biaya administrasi |
-| `GET` | `/transaksi` | Login | Cari dan lihat riwayat transaksi |
+| `GET` | `/transaksi` | Login | Cari, urutkan, dan lihat riwayat transaksi |
+| `GET` | `/transaksi/{id}/bukti` | Login | Cetak bukti transaksi yang berhasil |
+| `GET` | `/transaksi/{id}/bukti/pdf` | Login | Unduh bukti transaksi **BERHASIL** sebagai PDF |
 | `GET` | `/laporan`, `/laporan/ringkasan`, `/laporan/export` | Admin | Laporan detail, ringkasan, dan unduh CSV |
 | `GET`, `POST` | `/lapor` | Petugas | Buat laporan dan lihat laporan sendiri |
 | `GET` | `/lapor/masuk`, `/lapor/{id}` | Admin | Daftar dan detail laporan Petugas |
@@ -852,11 +871,20 @@ terakhir menghapus rekening terkait dan nasabah dalam satu transaksi.
   ID nasabah dibuat otomatis (`N0001`, ...), bukan diinput manual.
 - Rekening hanya bisa dibuka untuk nasabah `AKTIF`; field tenor hanya wajib dan
   ditampilkan untuk jenis Deposito.
+- Setiap nasabah memiliki PIN transaksi tepat **6 digit angka** yang disimpan
+  sebagai hash BCrypt di `nasabah.pin_hash`. PIN wajib diisi saat nasabah pertama
+  kali membuka rekening; nasabah lama dapat dibuatkan PIN dari halaman detail.
+  Mengubah PIN wajib memverifikasi PIN lama.
+- Setor, tarik, transfer, pencairan deposito, dan pemindahan dana beku wajib
+  menyertakan PIN pemilik rekening sumber. PIN salah membatalkan transaksi dan
+  dicatat sebagai transaksi `GAGAL` untuk audit. Proses bunga/administrasi oleh
+  Admin tidak memakai PIN.
 - Laporan Petugas wajib memiliki kategori valid, judul (maksimal 150 karakter),
   dan uraian. Nasabah terkait opsional, tetapi harus ada bila diisi. Status hanya
   boleh berpindah ke `DIPROSES`/`SELESAI`, dan laporan `SELESAI` tidak dapat diubah lagi.
 - Semua nominal ditampilkan dengan format `Rp` + titik ribuan tanpa desimal,
-  misalnya `Rp1.000.000.000`, melalui `FormatUang`.
+  misalnya `Rp1.000.000.000`, melalui `FormatUang`. Persentase seperti `0.02`
+  ditampilkan sebagai `2%` dan `0.005` sebagai `0,5%` melalui `FormatUang.persen`.
 
 ### Ubah NIK (rencana)
 

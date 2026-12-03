@@ -19,7 +19,7 @@ public class JdbcNasabahRepository implements NasabahRepository {
     public List<Nasabah> findAll(Connection conn) throws SQLException {
 
         String sql = "SELECT id_nasabah, nik, nama, alamat, no_telepon, email, "
-                + "status, tanggal_ditutup, keterangan_penutupan "
+                + "pin_hash, status, tanggal_ditutup, keterangan_penutupan "
                 + "FROM nasabah ORDER BY id";
 
         List<Nasabah> hasil = new ArrayList<>();
@@ -37,6 +37,7 @@ public class JdbcNasabahRepository implements NasabahRepository {
                         rs.getString("alamat"),
                         rs.getString("no_telepon"),
                         rs.getString("email"),
+                        rs.getString("pin_hash"),
                         StatusNasabah.valueOf(rs.getString("status")),
                         tanggalTutup == null ? null : tanggalTutup.toLocalDate(),
                         rs.getString("keterangan_penutupan")
@@ -75,8 +76,9 @@ public class JdbcNasabahRepository implements NasabahRepository {
     public long save(Connection conn, Nasabah nasabah) throws SQLException {
 
         String sql = "INSERT INTO nasabah "
-                + "(id_nasabah, nik, nama, alamat, no_telepon, email, status) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+                + "(id_nasabah, nik, nama, alamat, no_telepon, email, "
+                + "pin_hash, status) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement ps = conn.prepareStatement(
                 sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -87,7 +89,8 @@ public class JdbcNasabahRepository implements NasabahRepository {
             ps.setString(4, nasabah.getAlamat());
             ps.setString(5, nasabah.getNoTelepon());
             ps.setString(6, nasabah.getEmail());
-            ps.setString(7, nasabah.getStatus().name());
+            ps.setString(7, nasabah.getPinHash());
+            ps.setString(8, nasabah.getStatus().name());
 
             ps.executeUpdate();
 
@@ -105,7 +108,7 @@ public class JdbcNasabahRepository implements NasabahRepository {
     public void update(Connection conn, Nasabah nasabah) throws SQLException {
 
         String sql = "UPDATE nasabah SET nama = ?, alamat = ?, no_telepon = ?, "
-                + "email = ?, status = ?, tanggal_ditutup = ?, "
+                + "email = ?, pin_hash = ?, status = ?, tanggal_ditutup = ?, "
                 + "keterangan_penutupan = ? WHERE id_nasabah = ?";
 
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -113,16 +116,17 @@ public class JdbcNasabahRepository implements NasabahRepository {
             ps.setString(2, nasabah.getAlamat());
             ps.setString(3, nasabah.getNoTelepon());
             ps.setString(4, nasabah.getEmail());
-            ps.setString(5, nasabah.getStatus().name());
+            ps.setString(5, nasabah.getPinHash());
+            ps.setString(6, nasabah.getStatus().name());
 
             if (nasabah.getTanggalDitutup() == null) {
-                ps.setNull(6, java.sql.Types.DATE);
+                ps.setNull(7, java.sql.Types.DATE);
             } else {
-                ps.setDate(6, Date.valueOf(nasabah.getTanggalDitutup()));
+                ps.setDate(7, Date.valueOf(nasabah.getTanggalDitutup()));
             }
 
-            ps.setString(7, nasabah.getKeteranganPenutupan());
-            ps.setString(8, nasabah.getIdNasabah());
+            ps.setString(8, nasabah.getKeteranganPenutupan());
+            ps.setString(9, nasabah.getIdNasabah());
             ps.executeUpdate();
         }
     }

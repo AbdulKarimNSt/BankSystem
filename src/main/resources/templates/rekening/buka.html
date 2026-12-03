@@ -27,7 +27,7 @@
                     <div class="picker-results" id="nasabahResults" role="listbox" hidden>
                         <button type="button" class="picker-option" role="option"
                                 th:each="n : ${nasabahList}" th:if="${n.aktif}"
-                                th:attr="data-nik=${n.nik},data-label=${n.nik + ' - ' + n.nama}"
+                                th:attr="data-nik=${n.nik},data-label=${n.nik + ' - ' + n.nama},data-punya-pin=${n.punyaPin()}"
                                 th:text="${n.nik} + ' - ' + ${n.nama}">NIK - Nama</button>
                         <div class="picker-empty" id="nasabahEmpty" hidden>
                             Tidak ada nasabah aktif yang cocok.
@@ -48,6 +48,17 @@
                     <input type="number" id="saldoAwal" name="saldoAwal"
                            min="0" step="0.01" value="0" required>
                 </div>
+                <div>
+                    <label for="pinBuka">PIN Nasabah (6 digit)</label>
+                    <input type="password" id="pinBuka" name="pin"
+                           inputmode="numeric" pattern="[0-9]{6}"
+                           minlength="6" maxlength="6"
+                           placeholder="6 digit PIN nasabah"
+                           autocomplete="off" required>
+                    <span class="muted" id="pinBukaHint">
+                        Nasabah baru: isi PIN baru. Nasabah yang sudah punya PIN: masukkan PIN yang sama.
+                    </span>
+                </div>
                 <div id="tenorGroup" hidden>
                     <label for="tenor">Tenor Deposito (bulan)</label>
                     <input type="number" id="tenor" name="tenor"
@@ -61,6 +72,60 @@
                 <a class="button button-secondary" th:href="@{/rekening}">Batal</a>
             </div>
         </form>
+    </div>
+
+    <div class="card" id="infoProduk">
+        <h2>Ketentuan Produk</h2>
+        <p class="muted">Bunga dan biaya berikut berlaku untuk rekening yang baru dibuka.</p>
+
+        <div class="detail-grid" data-jenis-info="TABUNGAN">
+            <div class="detail-item">
+                <div class="label">Bunga Tabungan</div>
+                <div class="detail-value" th:text="${bungaTabungan} + ' / tahun'">2% / tahun</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Biaya Administrasi</div>
+                <div class="detail-value" th:text="${biayaAdminTabungan} + ' / bulan'">Rp5.000 / bulan</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Saldo Minimum</div>
+                <div class="detail-value" th:text="${saldoMinimumTabungan}">Rp50.000</div>
+            </div>
+        </div>
+
+        <div class="detail-grid" data-jenis-info="GIRO" hidden>
+            <div class="detail-item">
+                <div class="label">Bunga Giro</div>
+                <div class="detail-value" th:text="${bungaGiro} + ' / tahun'">0,5% / tahun</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Biaya Administrasi</div>
+                <div class="detail-value" th:text="${biayaAdminGiro} + ' / bulan'">Rp10.000 / bulan</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Limit Transaksi</div>
+                <div class="detail-value" th:text="${limitTransaksiGiro}">Rp50.000.000</div>
+            </div>
+        </div>
+
+        <div class="detail-grid" data-jenis-info="DEPOSITO" hidden>
+            <div class="detail-item">
+                <div class="label">Bunga Deposito</div>
+                <div class="detail-value" th:text="${bungaDeposito} + ' / tahun'">6% / tahun</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Minimal Deposito</div>
+                <div class="detail-value" th:text="${minimalDeposito}">Rp1.000.000</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Tenor</div>
+                <div class="detail-value">Minimal 1 bulan</div>
+            </div>
+            <div class="detail-item">
+                <div class="label">Biaya Administrasi</div>
+                <div class="detail-value">Tidak ada</div>
+            </div>
+        </div>
     </div>
 </main>
 
@@ -79,6 +144,8 @@
         var jenis = document.getElementById('jenis');
         var tenorGroup = document.getElementById('tenorGroup');
         var tenor = document.getElementById('tenor');
+        var pinBuka = document.getElementById('pinBuka');
+        var pinBukaHint = document.getElementById('pinBukaHint');
 
         function tutupHasil() {
             box.hidden = true;
@@ -128,6 +195,16 @@
                 input.setCustomValidity('');
                 tutupHasil();
                 hint.textContent = 'Nasabah dipilih: ' + option.dataset.label;
+
+                if (option.dataset.punyaPin === 'true') {
+                    pinBuka.placeholder = 'Masukkan PIN nasabah';
+                    pinBukaHint.textContent =
+                            'Nasabah ini sudah memiliki PIN. Masukkan PIN yang sama untuk verifikasi.';
+                } else {
+                    pinBuka.placeholder = 'Buat PIN baru 6 digit';
+                    pinBukaHint.textContent =
+                            'Nasabah ini belum memiliki PIN. Buat PIN baru 6 digit.';
+                }
             });
         });
 
@@ -167,8 +244,18 @@
             }
         }
 
+        var infoProduk = Array.from(document.querySelectorAll('[data-jenis-info]'));
+
+        function perbaruiInfoProduk() {
+            infoProduk.forEach(function (panel) {
+                panel.hidden = panel.dataset.jenisInfo !== jenis.value;
+            });
+        }
+
         jenis.addEventListener('change', perbaruiTenor);
+        jenis.addEventListener('change', perbaruiInfoProduk);
         perbaruiTenor();
+        perbaruiInfoProduk();
     })();
 </script>
 

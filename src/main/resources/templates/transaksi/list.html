@@ -22,9 +22,11 @@
         <form th:action="@{/transaksi}" method="get" class="search-form">
             <input type="search" name="q" th:value="${q}"
                    placeholder="Cari ID, nasabah, jenis, status, nominal, tanggal..." aria-label="Cari transaksi">
+            <input type="hidden" name="sort" th:value="${sort}">
+            <input type="hidden" name="dir" th:value="${dir}">
             <button type="submit">Cari</button>
             <a class="button button-secondary" th:if="${q != null and !q.isEmpty()}"
-               th:href="@{/transaksi}">Reset</a>
+               th:href="@{/transaksi(sort=${sort}, dir=${dir})}">Reset</a>
         </form>
     </div>
 
@@ -34,19 +36,52 @@
             <thead>
                 <tr>
                     <th>No</th>
-                    <th>ID</th>
-                    <th>Nasabah</th>
-                    <th>Jenis</th>
-                    <th class="angka">Nominal</th>
-                    <th>Waktu</th>
-                    <th>Status</th>
-                    <th>Petugas</th>
-                    <th>Keterangan</th>
+                    <th th:attr="aria-sort=${sort == 'id' ? (dir == 'asc' ? 'ascending' : 'descending') : 'none'}">
+                        <a class="sort-link" th:href="@{/transaksi(q=${q}, sort='id', dir=${sort == 'id' ? (dir == 'asc' ? 'desc' : 'asc') : 'asc'})}">
+                            ID <span class="sort-arrow" th:if="${sort == 'id'}" th:text="${dir == 'asc' ? '▲' : '▼'}">▲</span>
+                        </a>
+                    </th>
+                    <th th:attr="aria-sort=${sort == 'nasabah' ? (dir == 'asc' ? 'ascending' : 'descending') : 'none'}">
+                        <a class="sort-link" th:href="@{/transaksi(q=${q}, sort='nasabah', dir=${sort == 'nasabah' ? (dir == 'asc' ? 'desc' : 'asc') : 'asc'})}">
+                            Nasabah <span class="sort-arrow" th:if="${sort == 'nasabah'}" th:text="${dir == 'asc' ? '▲' : '▼'}">▲</span>
+                        </a>
+                    </th>
+                    <th th:attr="aria-sort=${sort == 'jenis' ? (dir == 'asc' ? 'ascending' : 'descending') : 'none'}">
+                        <a class="sort-link" th:href="@{/transaksi(q=${q}, sort='jenis', dir=${sort == 'jenis' ? (dir == 'asc' ? 'desc' : 'asc') : 'asc'})}">
+                            Jenis <span class="sort-arrow" th:if="${sort == 'jenis'}" th:text="${dir == 'asc' ? '▲' : '▼'}">▲</span>
+                        </a>
+                    </th>
+                    <th class="angka" th:attr="aria-sort=${sort == 'nominal' ? (dir == 'asc' ? 'ascending' : 'descending') : 'none'}">
+                        <a class="sort-link" th:href="@{/transaksi(q=${q}, sort='nominal', dir=${sort == 'nominal' ? (dir == 'asc' ? 'desc' : 'asc') : 'desc'})}">
+                            Nominal <span class="sort-arrow" th:if="${sort == 'nominal'}" th:text="${dir == 'asc' ? '▲' : '▼'}">▲</span>
+                        </a>
+                    </th>
+                    <th th:attr="aria-sort=${sort == 'waktu' ? (dir == 'asc' ? 'ascending' : 'descending') : 'none'}">
+                        <a class="sort-link" th:href="@{/transaksi(q=${q}, sort='waktu', dir=${sort == 'waktu' ? (dir == 'asc' ? 'desc' : 'asc') : 'desc'})}">
+                            Waktu <span class="sort-arrow" th:if="${sort == 'waktu'}" th:text="${dir == 'asc' ? '▲' : '▼'}">▼</span>
+                        </a>
+                    </th>
+                    <th th:attr="aria-sort=${sort == 'status' ? (dir == 'asc' ? 'ascending' : 'descending') : 'none'}">
+                        <a class="sort-link" th:href="@{/transaksi(q=${q}, sort='status', dir=${sort == 'status' ? (dir == 'asc' ? 'desc' : 'asc') : 'asc'})}">
+                            Status <span class="sort-arrow" th:if="${sort == 'status'}" th:text="${dir == 'asc' ? '▲' : '▼'}">▲</span>
+                        </a>
+                    </th>
+                    <th th:attr="aria-sort=${sort == 'petugas' ? (dir == 'asc' ? 'ascending' : 'descending') : 'none'}">
+                        <a class="sort-link" th:href="@{/transaksi(q=${q}, sort='petugas', dir=${sort == 'petugas' ? (dir == 'asc' ? 'desc' : 'asc') : 'asc'})}">
+                            Petugas <span class="sort-arrow" th:if="${sort == 'petugas'}" th:text="${dir == 'asc' ? '▲' : '▼'}">▲</span>
+                        </a>
+                    </th>
+                    <th th:attr="aria-sort=${sort == 'keterangan' ? (dir == 'asc' ? 'ascending' : 'descending') : 'none'}">
+                        <a class="sort-link" th:href="@{/transaksi(q=${q}, sort='keterangan', dir=${sort == 'keterangan' ? (dir == 'asc' ? 'desc' : 'asc') : 'asc'})}">
+                            Keterangan <span class="sort-arrow" th:if="${sort == 'keterangan'}" th:text="${dir == 'asc' ? '▲' : '▼'}">▲</span>
+                        </a>
+                    </th>
+                    <th class="no-print">Bukti</th>
                 </tr>
             </thead>
             <tbody>
                 <tr th:if="${#lists.isEmpty(transaksiList)}">
-                    <td colspan="9" class="muted"
+                    <td colspan="10" class="muted"
                         th:text="${q != null and !q.isEmpty()} ? 'Tidak ada transaksi yang cocok dengan pencarian.' : 'Belum ada transaksi.'">
                         Belum ada transaksi.
                     </td>
@@ -72,6 +107,16 @@
                              th:text="${t.petugasNama}">petugas</div>
                     </td>
                     <td th:text="${t.keterangan}">-</td>
+                    <td class="no-print">
+                        <a class="button button-secondary button-small"
+                           th:if="${t.status == 'BERHASIL'}"
+                           th:href="@{/transaksi/{id}/bukti(id=${t.idTransaksi})}">Cetak</a>
+                        <a class="button button-secondary button-small"
+                           th:if="${t.status == 'BERHASIL'}"
+                           th:href="@{/transaksi/{id}/bukti/pdf(id=${t.idTransaksi})}"
+                           download>PDF</a>
+                        <span class="muted" th:if="${t.status != 'BERHASIL'}">-</span>
+                    </td>
                 </tr>
             </tbody>
         </table>

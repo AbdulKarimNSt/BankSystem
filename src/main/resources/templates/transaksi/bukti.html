@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|Bukti ${transaksi.idTransaksi} - Bank Karma|">Bukti Transaksi - Bank Karma</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
+
+<div th:replace="~{fragments/frag :: header('Bukti Transaksi', 'transaksi')}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <div class="bukti-page">
+        <article class="bukti-card" aria-labelledby="judulBukti">
+            <div class="bukti-head">
+                <span class="brand-mark" aria-hidden="true">K</span>
+                <div class="bukti-brand">
+                    <strong>Bank Karma</strong>
+                    <small>Sistem Operasional Bank</small>
+                </div>
+                <span class="badge badge-aktif bukti-status">BERHASIL</span>
+            </div>
+
+            <div class="bukti-title">
+                <div>
+                    <h2 id="judulBukti">Bukti Transaksi</h2>
+                    <p class="muted">Simpan dokumen ini sebagai bukti transaksi yang sah.</p>
+                </div>
+                <span class="bukti-id" th:text="${transaksi.idTransaksi}">TRX0000</span>
+            </div>
+
+            <div class="bukti-nominal">
+                <span>Nominal Transaksi</span>
+                <strong th:text="${@formatUang.rupiah(transaksi.nominal)}">Rp0</strong>
+            </div>
+
+            <table class="bukti-detail">
+                <tbody>
+                <tr>
+                    <th scope="row">Waktu Transaksi</th>
+                    <td th:text="${#temporals.format(transaksi.tanggalTransaksi, 'dd-MM-yyyy HH:mm:ss')}">-</td>
+                </tr>
+                <tr>
+                    <th scope="row">Jenis Transaksi</th>
+                    <td th:text="${transaksi.jenisTransaksi}">SETORAN</td>
+                </tr>
+                <tr>
+                    <th scope="row">Nasabah</th>
+                    <td th:text="${transaksi.namaNasabah != null ? transaksi.namaNasabah : '-'}">-</td>
+                </tr>
+                <tr>
+                    <th scope="row">Rekening</th>
+                    <td th:text="${transaksi.rekeningTerkait != null ? transaksi.rekeningTerkait : '-'}">-</td>
+                </tr>
+                <tr>
+                    <th scope="row">Petugas</th>
+                    <td>
+                        <span th:text="${transaksi.petugasNama != null ? transaksi.petugasNama : '-'}">-</span>
+                        <span class="muted" th:if="${transaksi.userId != null}"
+                              th:text="|(${transaksi.userId})|">(U002)</span>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row">Keterangan</th>
+                    <td th:text="${transaksi.keterangan != null ? transaksi.keterangan : '-'}">-</td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div class="bukti-foot">
+                <p>Dokumen ini dihasilkan otomatis oleh sistem Bank Karma dan hanya
+                    berlaku untuk transaksi berstatus BERHASIL.</p>
+                <div class="bukti-print-time">
+                    Dicetak pada
+                    <span th:text="${#temporals.format(dicetakPada, 'dd-MM-yyyy HH:mm:ss')}">-</span>
+                </div>
+            </div>
+        </article>
+
+        <div class="actions bukti-actions no-print">
+            <button type="button" id="cetakBukti">Cetak Bukti</button>
+            <a class="button button-secondary"
+               th:href="@{/transaksi/{id}/bukti/pdf(id=${transaksi.idTransaksi})}"
+               download>Unduh PDF</a>
+            <a class="button button-secondary" th:href="@{/transaksi}">Kembali ke Riwayat</a>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+<script th:inline="none">
+    (function () {
+        var tombol = document.getElementById('cetakBukti');
+        if (tombol) {
+            tombol.addEventListener('click', function () {
+                window.print();
+            });
+        }
+    })();
+</script>
+
+</body>
+</html>

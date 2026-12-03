@@ -7,6 +7,14 @@ import java.math.RoundingMode;
 // [OOP - Inheritance] Subclass Giro mewarisi atribut dan perilaku dasar dari superclass Rekening.
 public class Giro extends Rekening {
 
+    /** Nilai awal produk Giro, juga dipakai halaman buka rekening. */
+    public static final BigDecimal BIAYA_ADMINISTRASI_DEFAULT =
+            new BigDecimal("10000");
+    public static final BigDecimal LIMIT_TRANSAKSI_DEFAULT =
+            new BigDecimal("50000000");
+    public static final BigDecimal SUKU_BUNGA_DEFAULT =
+            new BigDecimal("0.005");
+
     // [OOP - Encapsulation] Atribut khusus Giro dibuat private dengan akses melalui getter/setter.
     private BigDecimal biayaAdministrasi;
     private BigDecimal limitTransaksi;
@@ -18,9 +26,9 @@ public class Giro extends Rekening {
 
         super(nomorRekening, saldoAwal, nasabah);
 
-        this.biayaAdministrasi = new BigDecimal("10000");
-        this.limitTransaksi = new BigDecimal("50000000");
-        this.sukuBunga = new BigDecimal("0.005");
+        this.biayaAdministrasi = BIAYA_ADMINISTRASI_DEFAULT;
+        this.limitTransaksi = LIMIT_TRANSAKSI_DEFAULT;
+        this.sukuBunga = SUKU_BUNGA_DEFAULT;
     }
 
     // Getter

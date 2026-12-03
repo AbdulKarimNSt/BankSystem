@@ -230,6 +230,26 @@ public class TransaksiService {
         }
     }
 
+    /**
+     * Mencatat percobaan transaksi yang ditolak karena PIN nasabah salah.
+     * Dicatat sebagai transaksi GAGAL agar tetap dapat diaudit.
+     */
+    public void catatPenolakanPin(
+            String jenis,
+            Rekening rekening,
+            BigDecimal nominal,
+            String userId) {
+
+        denganUser(userId, () -> {
+            String keterangan = "PIN salah"
+                    + (rekening == null
+                            ? ""
+                            : " untuk rekening " + rekening.getNomorRekening());
+            catatGagal(jenis, nominal, keterangan, "PIN nasabah salah");
+            return true;
+        });
+    }
+
     // ---------------------------------------------------------------
     // Operasi bank
     // ---------------------------------------------------------------
@@ -998,6 +1018,25 @@ public class TransaksiService {
 
         for (Transaksi transaksi : daftarTransaksi) {
             if (transaksi.getIdTransaksi().equals(id.trim())) {
+                return transaksi;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Transaksi BERHASIL terbaru dengan jenis tertentu. Dipakai controller
+     * untuk menautkan bukti cetak setelah operasi transaksi selesai.
+     */
+    public Transaksi getTransaksiBerhasilTerakhir(String jenis) {
+
+        for (int i = daftarTransaksi.size() - 1; i >= 0; i--) {
+            Transaksi transaksi = daftarTransaksi.get(i);
+
+            if ("BERHASIL".equals(transaksi.getStatus())
+                    && (jenis == null
+                        || jenis.equals(transaksi.getJenisTransaksi()))) {
                 return transaksi;
             }
         }

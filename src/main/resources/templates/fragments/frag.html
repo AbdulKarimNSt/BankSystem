@@ -227,10 +227,88 @@
 
 </th:block>
 
-<div class="flash-area" th:fragment="flash" th:if="${sukses != null or error != null}">
-    <div class="alert alert-sukses" th:if="${sukses}" th:text="${sukses}">Sukses</div>
-    <div class="alert alert-error" th:if="${error}" th:text="${error}">Error</div>
-</div>
+<th:block th:fragment="flash" th:if="${sukses != null or error != null}">
+    <div class="popup-layer">
+        <div class="popup-card"
+             th:classappend="${error != null} ? ' popup-error' : ' popup-sukses'"
+             role="alertdialog" aria-modal="true"
+             aria-labelledby="popupJudul" aria-describedby="popupPesan">
+
+            <div class="popup-icon" aria-hidden="true">
+                <svg th:if="${error == null}" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6L9 17l-5-5"/>
+                </svg>
+                <svg th:if="${error != null}" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </div>
+
+            <h2 id="popupJudul"
+                th:text="${error != null} ? 'Gagal' : 'Berhasil'">Berhasil</h2>
+            <p id="popupPesan"
+               th:text="${error != null ? error : sukses}">Pesan notifikasi.</p>
+
+            <div class="popup-actions">
+                <a class="button popup-cetak"
+                   th:if="${error == null and cetakId != null}"
+                   th:href="@{/transaksi/{id}/bukti(id=${cetakId})}"
+                   target="_blank" rel="noopener">Cetak Bukti</a>
+                <button type="button"
+                        class="button popup-tutup"
+                        th:classappend="${error == null and cetakId != null} ? ' button-secondary' : ''">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+        (function () {
+            var layer = document.querySelector('.popup-layer');
+            if (!layer) { return; }
+
+            var card = layer.querySelector('.popup-card');
+            var tombol = layer.querySelector('.popup-tutup');
+            if (!card || !tombol) { return; }
+
+            var sukses = card.classList.contains('popup-sukses');
+            var adaBukti = card.querySelector('.popup-cetak') !== null;
+            var jeda = (sukses && !adaBukti) ? 3500 : 0;
+            var selesai = false;
+
+            function tutup() {
+                if (selesai) { return; }
+                selesai = true;
+                layer.classList.add('popup-hide');
+                window.setTimeout(function () {
+                    if (layer.parentNode) {
+                        layer.parentNode.removeChild(layer);
+                    }
+                }, 200);
+            }
+
+            tombol.addEventListener('click', tutup);
+
+            layer.addEventListener('click', function (event) {
+                if (event.target === layer) { tutup(); }
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') { tutup(); }
+            });
+
+            tombol.focus();
+
+            if (jeda > 0) {
+                window.setTimeout(tutup, jeda);
+            }
+        })();
+    </script>
+</th:block>
 
 <footer class="app-footer" th:fragment="footer">
     Bank Karma &middot; Sistem Operasional Bank &middot; Spring Boot + Thymeleaf + MySQL

@@ -7,6 +7,14 @@ import java.math.RoundingMode;
 // [OOP - Inheritance] Subclass Tabungan mewarisi atribut dan perilaku dasar dari superclass Rekening.
 public class Tabungan extends Rekening {
 
+    /** Nilai awal produk Tabungan, juga dipakai halaman buka rekening. */
+    public static final BigDecimal SALDO_MINIMUM_DEFAULT =
+            new BigDecimal("50000");
+    public static final BigDecimal SUKU_BUNGA_DEFAULT =
+            new BigDecimal("0.02");
+    public static final BigDecimal BIAYA_ADMINISTRASI_DEFAULT =
+            new BigDecimal("5000");
+
     // [OOP - Encapsulation] Atribut khusus Tabungan dibuat private dengan akses melalui getter/setter.
     private BigDecimal saldoMinimum;
     private BigDecimal sukuBunga;
@@ -18,9 +26,9 @@ public class Tabungan extends Rekening {
 
         super(nomorRekening, saldoAwal, nasabah);
 
-        this.saldoMinimum = new BigDecimal("50000");
-        this.sukuBunga = new BigDecimal("0.02");
-        this.biayaAdministrasi = new BigDecimal("5000");
+        this.saldoMinimum = SALDO_MINIMUM_DEFAULT;
+        this.sukuBunga = SUKU_BUNGA_DEFAULT;
+        this.biayaAdministrasi = BIAYA_ADMINISTRASI_DEFAULT;
 
     }
 

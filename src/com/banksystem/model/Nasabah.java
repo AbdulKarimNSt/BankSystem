@@ -15,6 +15,7 @@ public class Nasabah {
     private String alamat;
     private String noTelepon;
     private String email;
+    private String pinHash;
 
     private StatusNasabah status;
     private LocalDate tanggalDitutup;
@@ -56,12 +57,13 @@ public class Nasabah {
     /** Membuat objek dari baris database tanpa memvalidasi ulang format. */
     public static Nasabah dariDatabase(
             String idNasabah, String nik, String nama, String alamat,
-            String noTelepon, String email, StatusNasabah status,
+            String noTelepon, String email, String pinHash, StatusNasabah status,
             LocalDate tanggalDitutup, String keteranganPenutupan) {
 
         Nasabah nasabah = new Nasabah(
                 idNasabah, nik, nama, alamat, noTelepon, email
         );
+        nasabah.pinHash = pinHash;
         nasabah.status = status;
         nasabah.tanggalDitutup = tanggalDitutup;
         nasabah.keteranganPenutupan = keteranganPenutupan;
@@ -115,6 +117,18 @@ public class Nasabah {
 
     public boolean isDitutup() {
         return status == StatusNasabah.DITUTUP;
+    }
+
+    public String getPinHash() {
+        return pinHash;
+    }
+
+    public void setPinHash(String pinHash) {
+        this.pinHash = pinHash;
+    }
+
+    public boolean punyaPin() {
+        return pinHash != null && !pinHash.isBlank();
     }
 
     public void setNama(String nama) {

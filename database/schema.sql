@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS nasabah (
     alamat VARCHAR(255),
     no_telepon VARCHAR(30),
     email VARCHAR(100) NOT NULL,
+    pin_hash VARCHAR(100) NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'AKTIF',
     tanggal_ditutup DATE NULL,
     keterangan_penutupan TEXT NULL,

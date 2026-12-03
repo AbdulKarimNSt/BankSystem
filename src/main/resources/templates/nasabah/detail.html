@@ -29,6 +29,13 @@
                     <span class="badge badge-tutup" th:if="${nasabah.ditutup}" th:text="${nasabah.status}">DITUTUP</span>
                 </div>
             </div>
+            <div class="detail-item">
+                <div class="label">PIN Transaksi</div>
+                <div>
+                    <span class="badge badge-aktif" th:if="${nasabah.punyaPin()}">SUDAH DIBUAT</span>
+                    <span class="badge badge-beku" th:unless="${nasabah.punyaPin()}">BELUM DIBUAT</span>
+                </div>
+            </div>
             <div class="detail-item detail-full" th:if="${nasabah.alamat != null}">
                 <div class="label">Alamat</div>
                 <div class="detail-value" th:text="${nasabah.alamat}">-</div>
@@ -67,6 +74,46 @@
 
             <a class="button button-secondary" th:href="@{/nasabah}">Kembali</a>
         </div>
+    </div>
+
+    <div class="card" th:if="${user != null and user.petugas and !nasabah.ditutup}">
+        <h2>PIN Transaksi</h2>
+        <p class="muted" th:if="${nasabah.punyaPin()}">
+            PIN sudah dibuat. Untuk mengubah PIN, masukkan PIN lama terlebih dahulu.
+        </p>
+        <p class="muted" th:unless="${nasabah.punyaPin()}">
+            Nasabah belum memiliki PIN. Buat PIN 6 digit agar dapat membuka rekening dan bertransaksi.
+        </p>
+
+        <form th:action="@{/nasabah/{nik}/pin(nik=${nasabah.nik})}" method="post">
+            <div class="form-grid">
+                <div th:if="${nasabah.punyaPin()}">
+                    <label for="pinLama">PIN Lama</label>
+                    <input type="password" id="pinLama" name="pinLama"
+                           inputmode="numeric" pattern="[0-9]{6}"
+                           minlength="6" maxlength="6" placeholder="6 digit PIN lama"
+                           autocomplete="off" required>
+                </div>
+                <div>
+                    <label for="pinBaru">PIN Baru</label>
+                    <input type="password" id="pinBaru" name="pinBaru"
+                           inputmode="numeric" pattern="[0-9]{6}"
+                           minlength="6" maxlength="6" placeholder="6 digit PIN baru"
+                           autocomplete="off" required>
+                </div>
+                <div>
+                    <label for="konfirmasiPin">Ulangi PIN Baru</label>
+                    <input type="password" id="konfirmasiPin" name="konfirmasi"
+                           inputmode="numeric" pattern="[0-9]{6}"
+                           minlength="6" maxlength="6" placeholder="Ulangi PIN baru"
+                           autocomplete="off" required>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit"
+                        th:text="${nasabah.punyaPin()} ? 'Ubah PIN' : 'Buat PIN'">Buat PIN</button>
+            </div>
+        </form>
     </div>
 
     <div class="card">

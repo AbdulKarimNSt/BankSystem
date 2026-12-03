@@ -1,11 +1,16 @@
 package com.banksystem.web;
 
 import com.banksystem.model.Deposito;
+import com.banksystem.model.Giro;
 import com.banksystem.model.Nasabah;
 import com.banksystem.model.Rekening;
+import com.banksystem.model.Tabungan;
+import com.banksystem.model.Transaksi;
 import com.banksystem.service.NasabahService;
+import com.banksystem.service.PinUtil;
 import com.banksystem.service.RekeningService;
 import com.banksystem.service.TransaksiService;
+import com.banksystem.util.FormatUang;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -83,6 +88,27 @@ public class RekeningController {
 
         model.addAttribute("nasabahList", nasabahService.getDaftarNasabah());
         model.addAttribute("user", WebAkses.user(session));
+
+        // Ketentuan produk ditampilkan di halaman buka rekening.
+        model.addAttribute("bungaTabungan",
+                FormatUang.persenStatic(Tabungan.SUKU_BUNGA_DEFAULT));
+        model.addAttribute("biayaAdminTabungan",
+                FormatUang.rupiahStatic(Tabungan.BIAYA_ADMINISTRASI_DEFAULT));
+        model.addAttribute("saldoMinimumTabungan",
+                FormatUang.rupiahStatic(Tabungan.SALDO_MINIMUM_DEFAULT));
+
+        model.addAttribute("bungaGiro",
+                FormatUang.persenStatic(Giro.SUKU_BUNGA_DEFAULT));
+        model.addAttribute("biayaAdminGiro",
+                FormatUang.rupiahStatic(Giro.BIAYA_ADMINISTRASI_DEFAULT));
+        model.addAttribute("limitTransaksiGiro",
+                FormatUang.rupiahStatic(Giro.LIMIT_TRANSAKSI_DEFAULT));
+
+        model.addAttribute("bungaDeposito",
+                FormatUang.persenStatic(Deposito.SUKU_BUNGA_DEFAULT));
+        model.addAttribute("minimalDeposito",
+                FormatUang.rupiahStatic(Deposito.MINIMAL_DEPOSITO));
+
         return "rekening/buka";
     }
 
@@ -91,6 +117,7 @@ public class RekeningController {
             @RequestParam String nik,
             @RequestParam String jenis,
             @RequestParam String saldoAwal,
+            @RequestParam(required = false) String pin,
             @RequestParam(required = false, defaultValue = "1") String tenor,
             HttpSession session,
             RedirectAttributes redirect) {
@@ -104,6 +131,33 @@ public class RekeningController {
         if (nasabah == null) {
             redirect.addFlashAttribute("error", "Nasabah tidak ditemukan!");
             return "redirect:/rekening/buka";
+        }
+
+        String pinBersih = pin == null ? "" : pin.trim();
+
+        if (nasabah.punyaPin()) {
+            if (!nasabahService.verifikasiPin(
+                    nasabah.getIdNasabah(), pinBersih)) {
+                redirect.addFlashAttribute(
+                        "error", "PIN nasabah salah. Rekening tidak dibuka!"
+                );
+                return "redirect:/rekening/buka";
+            }
+        } else {
+            if (!PinUtil.valid(pinBersih)) {
+                redirect.addFlashAttribute(
+                        "error",
+                        "Nasabah belum memiliki PIN. Atur PIN 6 digit terlebih dahulu!"
+                );
+                return "redirect:/rekening/buka";
+            }
+
+            if (!nasabahService.pasangPin(nasabah.getIdNasabah(), pinBersih)) {
+                redirect.addFlashAttribute(
+                        "error", "Gagal menyimpan PIN nasabah. Coba lagi!"
+                );
+                return "redirect:/rekening/buka";
+            }
         }
 
         try {
@@ -167,6 +221,7 @@ public class RekeningController {
     public String setor(
             @PathVariable String nomor,
             @RequestParam String nominal,
+            @RequestParam(required = false) String pin,
             HttpSession session,
             RedirectAttributes redirect) {
 
@@ -181,15 +236,28 @@ public class RekeningController {
         }
 
         try {
+            BigDecimal nilai = parseNominal(nominal);
+            String pinError = periksaPin(
+                    rekening, pin, "SETORAN", nilai, session
+            );
+
+            if (pinError != null) {
+                redirect.addFlashAttribute("error", pinError);
+                return "redirect:/rekening/" + nomor + "/detail";
+            }
+
             boolean berhasil = transaksiService.setor(
                     rekening,
-                    parseNominal(nominal),
+                    nilai,
                     WebAkses.user(session).getIdUser()
             );
             redirect.addFlashAttribute(
                     berhasil ? "sukses" : "error",
                     berhasil ? "Setoran berhasil!" : "Setoran gagal!"
             );
+            if (berhasil) {
+                tambahTautanBukti(redirect, "SETORAN");
+            }
         } catch (NumberFormatException e) {
             redirect.addFlashAttribute("error", "Nominal tidak valid!");
         }
@@ -201,6 +269,7 @@ public class RekeningController {
     public String tarik(
             @PathVariable String nomor,
             @RequestParam String nominal,
+            @RequestParam(required = false) String pin,
             HttpSession session,
             RedirectAttributes redirect) {
 
@@ -215,15 +284,28 @@ public class RekeningController {
         }
 
         try {
+            BigDecimal nilai = parseNominal(nominal);
+            String pinError = periksaPin(
+                    rekening, pin, "PENARIKAN", nilai, session
+            );
+
+            if (pinError != null) {
+                redirect.addFlashAttribute("error", pinError);
+                return "redirect:/rekening/" + nomor + "/detail";
+            }
+
             boolean berhasil = transaksiService.tarik(
                     rekening,
-                    parseNominal(nominal),
+                    nilai,
                     WebAkses.user(session).getIdUser()
             );
             redirect.addFlashAttribute(
                     berhasil ? "sukses" : "error",
                     berhasil ? "Penarikan berhasil!" : "Penarikan gagal!"
             );
+            if (berhasil) {
+                tambahTautanBukti(redirect, "PENARIKAN");
+            }
         } catch (NumberFormatException e) {
             redirect.addFlashAttribute("error", "Nominal tidak valid!");
         }
@@ -236,6 +318,7 @@ public class RekeningController {
             @RequestParam String dari,
             @RequestParam String ke,
             @RequestParam String nominal,
+            @RequestParam(required = false) String pin,
             @RequestParam(required = false) String catatan,
             HttpSession session,
             RedirectAttributes redirect) {
@@ -265,14 +348,27 @@ public class RekeningController {
         }
 
         try {
+            BigDecimal nilai = parseNominal(nominal);
+            String pinError = periksaPin(
+                    pengirim, pin, "TRANSFER", nilai, session
+            );
+
+            if (pinError != null) {
+                redirect.addFlashAttribute("error", pinError);
+                return "redirect:/rekening/" + dari + "/detail";
+            }
+
             boolean berhasil = transaksiService.transfer(
-                    pengirim, penerima, parseNominal(nominal), catatan,
+                    pengirim, penerima, nilai, catatan,
                     WebAkses.user(session).getIdUser()
             );
             redirect.addFlashAttribute(
                     berhasil ? "sukses" : "error",
                     berhasil ? "Transfer berhasil!" : "Transfer gagal!"
             );
+            if (berhasil) {
+                tambahTautanBukti(redirect, "TRANSFER KELUAR");
+            }
         } catch (NumberFormatException e) {
             redirect.addFlashAttribute("error", "Nominal tidak valid!");
         }
@@ -285,6 +381,7 @@ public class RekeningController {
             @PathVariable String nomor,
             @RequestParam String tujuan,
             @RequestParam(required = false) String tanggal,
+            @RequestParam(required = false) String pin,
             HttpSession session,
             RedirectAttributes redirect) {
 
@@ -306,6 +403,15 @@ public class RekeningController {
             return "redirect:/rekening/" + nomor + "/detail";
         }
 
+        String pinError = periksaPin(
+                deposito, pin, "PENCAIRAN DEPOSITO", null, session
+        );
+
+        if (pinError != null) {
+            redirect.addFlashAttribute("error", pinError);
+            return "redirect:/rekening/" + nomor + "/detail";
+        }
+
         try {
             LocalDate tanggalCair = tanggal == null || tanggal.isBlank()
                     ? LocalDate.now() : LocalDate.parse(tanggal.trim());
@@ -318,6 +424,9 @@ public class RekeningController {
                     berhasil ? "sukses" : "error",
                     berhasil ? "Deposito berhasil dicairkan!" : "Pencairan deposito gagal!"
             );
+            if (berhasil) {
+                tambahTautanBukti(redirect, "PENCAIRAN DEPOSITO");
+            }
 
         } catch (DateTimeParseException e) {
             redirect.addFlashAttribute("error", "Tanggal harus format YYYY-MM-DD!");
@@ -330,6 +439,7 @@ public class RekeningController {
     public String pindahkanDanaBeku(
             @PathVariable String nomor,
             @RequestParam String tujuan,
+            @RequestParam(required = false) String pin,
             HttpSession session,
             RedirectAttributes redirect) {
 
@@ -345,6 +455,15 @@ public class RekeningController {
             return "redirect:/rekening";
         }
 
+        String pinError = periksaPin(
+                sumber, pin, "PEMINDAHAN DANA BEKU", null, session
+        );
+
+        if (pinError != null) {
+            redirect.addFlashAttribute("error", pinError);
+            return "redirect:/rekening/" + nomor + "/detail";
+        }
+
         boolean berhasil = transaksiService.pindahkanDanaBeku(
                 sumber, tujuanRekening, WebAkses.user(session).getIdUser()
         );
@@ -352,6 +471,9 @@ public class RekeningController {
                 berhasil ? "sukses" : "error",
                 berhasil ? "Dana beku berhasil dipindahkan!" : "Pemindahan dana beku gagal!"
         );
+        if (berhasil) {
+            tambahTautanBukti(redirect, "PEMINDAHAN DANA BEKU");
+        }
         return "redirect:/rekening/" + nomor + "/detail";
     }
 
@@ -379,7 +501,59 @@ public class RekeningController {
                 berhasil ? "Bunga & administrasi berhasil diproses!"
                          : "Proses bunga gagal! Pastikan rekening AKTIF."
         );
+        if (berhasil) {
+            tambahTautanBukti(
+                    redirect,
+                    rekening instanceof Tabungan
+                            ? "BUNGA TABUNGAN" : "BUNGA GIRO"
+            );
+        }
         return "redirect:/rekening/" + nomor + "/detail";
+    }
+
+    /**
+     * Memverifikasi PIN pemilik rekening. PIN yang salah dicatat sebagai
+     * transaksi GAGAL untuk audit. Mengembalikan pesan error, atau null
+     * bila PIN valid.
+     */
+    private String periksaPin(
+            Rekening rekening,
+            String pin,
+            String jenis,
+            BigDecimal nominal,
+            HttpSession session) {
+
+        if (rekening == null || rekening.getNasabah() == null) {
+            return "Nasabah pemilik rekening tidak ditemukan!";
+        }
+
+        String idNasabah = rekening.getNasabah().getIdNasabah();
+
+        if (!nasabahService.punyaPin(idNasabah)) {
+            return "Nasabah belum memiliki PIN. Atur PIN di halaman detail nasabah.";
+        }
+
+        if (!nasabahService.verifikasiPin(idNasabah, pin)) {
+            transaksiService.catatPenolakanPin(
+                    jenis, rekening, nominal,
+                    WebAkses.user(session).getIdUser()
+            );
+            return "PIN nasabah salah! Transaksi dibatalkan.";
+        }
+
+        return null;
+    }
+
+    /** Menautkan bukti cetak untuk transaksi yang baru saja berhasil. */
+    private void tambahTautanBukti(
+            RedirectAttributes redirect, String jenis) {
+
+        Transaksi transaksi =
+                transaksiService.getTransaksiBerhasilTerakhir(jenis);
+
+        if (transaksi != null) {
+            redirect.addFlashAttribute("cetakId", transaksi.getIdTransaksi());
+        }
     }
 
     private BigDecimal parseNominal(String nilai) {

@@ -2,6 +2,7 @@ package com.banksystem.web;
 
 import com.banksystem.model.Nasabah;
 import com.banksystem.service.NasabahService;
+import com.banksystem.service.PinUtil;
 import com.banksystem.service.RekeningService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -200,6 +201,76 @@ public class NasabahController {
                 berhasil ? "sukses" : "error",
                 berhasil ? "Data nasabah berhasil diubah!" : "Gagal mengubah data nasabah!"
         );
+        return "redirect:/nasabah/" + nik + "/detail";
+    }
+
+    @PostMapping("/nasabah/{nik}/pin")
+    public String aturPin(
+            @PathVariable String nik,
+            @RequestParam(required = false) String pinLama,
+            @RequestParam String pinBaru,
+            @RequestParam String konfirmasi,
+            HttpSession session,
+            RedirectAttributes redirect) {
+
+        if (WebAkses.perluPetugas(session, redirect)) {
+            return "redirect:/nasabah";
+        }
+
+        Nasabah nasabah = nasabahService.cariNasabah(nik);
+
+        if (nasabah == null) {
+            redirect.addFlashAttribute("error", "Nasabah tidak ditemukan!");
+            return "redirect:/nasabah";
+        }
+
+        if (nasabah.isDitutup()) {
+            redirect.addFlashAttribute(
+                    "error", "Nasabah sudah ditutup; PIN tidak dapat diubah!"
+            );
+            return "redirect:/nasabah/" + nik + "/detail";
+        }
+
+        String baru = pinBaru == null ? "" : pinBaru.trim();
+        String ulang = konfirmasi == null ? "" : konfirmasi.trim();
+
+        if (!baru.equals(ulang)) {
+            redirect.addFlashAttribute(
+                    "error", "Konfirmasi PIN baru tidak sama!"
+            );
+            return "redirect:/nasabah/" + nik + "/detail";
+        }
+
+        if (!PinUtil.valid(baru)) {
+            redirect.addFlashAttribute(
+                    "error", "PIN harus tepat 6 digit angka!"
+            );
+            return "redirect:/nasabah/" + nik + "/detail";
+        }
+
+        boolean sudahPunyaPin = nasabah.punyaPin();
+        boolean berhasil;
+        String pesanGagal;
+
+        String idNasabah = nasabah.getIdNasabah();
+
+        if (sudahPunyaPin) {
+            berhasil = nasabahService.ubahPin(idNasabah, pinLama, baru);
+            pesanGagal = "PIN lama salah. PIN baru tidak diubah!";
+        } else {
+            berhasil = nasabahService.pasangPin(idNasabah, baru);
+            pesanGagal = "Gagal membuat PIN. Coba lagi!";
+        }
+
+        redirect.addFlashAttribute(
+                berhasil ? "sukses" : "error",
+                berhasil
+                        ? (sudahPunyaPin
+                                ? "PIN nasabah berhasil diubah!"
+                                : "PIN nasabah berhasil dibuat!")
+                        : pesanGagal
+        );
+
         return "redirect:/nasabah/" + nik + "/detail";
     }
 
