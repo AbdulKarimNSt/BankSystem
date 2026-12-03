@@ -19,6 +19,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -31,6 +32,13 @@ public class TransaksiService {
 
     // [OOP - Encapsulation] State internal dan dependensi service dibuat private.
     private static final Pattern NOMOR_REKENING = Pattern.compile("\\b\\d{6,}\\b");
+
+    /**
+     * ID petugas yang sedang melayani pada thread request ini. Service adalah
+     * singleton Spring, sehingga identitas petugas disimpan per-thread dan
+     * dibersihkan kembali setelah operasi selesai.
+     */
+    private static final ThreadLocal<String> USER_AKTIF = new ThreadLocal<>();
 
     private List<Transaksi> daftarTransaksi;
     private int nomorTransaksi;
@@ -74,6 +82,36 @@ public class TransaksiService {
         return transaksiRepo != null && rekeningRepo != null;
     }
 
+    /**
+     * Menjalankan operasi transaksi dengan menandai petugas yang melayani.
+     * Identitas disimpan per-thread agar aman meskipun service dipakai
+     * bersamaan oleh banyak request.
+     */
+    private boolean denganUser(String userId, Supplier<Boolean> aksi) {
+
+        String sebelumnya = USER_AKTIF.get();
+
+        if (userId == null || userId.isBlank()) {
+            USER_AKTIF.remove();
+        } else {
+            USER_AKTIF.set(userId);
+        }
+
+        try {
+            return aksi.get();
+        } finally {
+            if (sebelumnya == null) {
+                USER_AKTIF.remove();
+            } else {
+                USER_AKTIF.set(sebelumnya);
+            }
+        }
+    }
+
+    private static String userAktif() {
+        return USER_AKTIF.get();
+    }
+
     /** Memuat riwayat transaksi dari database. */
     public final void muatUlang() {
 
@@ -110,6 +148,7 @@ public class TransaksiService {
 
         String id = String.format("TRX%04d", nomorTransaksi++);
         Transaksi transaksi = new Transaksi(id, jenis, nominal, keterangan);
+        transaksi.setUserId(userAktif());
         daftarTransaksi.add(transaksi);
         return transaksi;
     }
@@ -139,6 +178,7 @@ public class TransaksiService {
                 "TMP", jenis, nominal == null ? BigDecimal.ZERO : nominal,
                 keterangan
         );
+        transaksi.setUserId(userAktif());
 
         long id = transaksiRepo.save(conn, transaksi);
         if (id <= 0) {
@@ -171,6 +211,7 @@ public class TransaksiService {
                     keterangan + " | GAGAL: " + alasan
             );
             transaksi.setStatus("GAGAL");
+            transaksi.setUserId(userAktif());
 
             long id = transaksiRepo.save(uow.getConnection(), transaksi);
             transaksi.setIdDatabase(id);
@@ -192,6 +233,11 @@ public class TransaksiService {
     // ---------------------------------------------------------------
     // Operasi bank
     // ---------------------------------------------------------------
+
+    /** Setoran tunai yang dicatat atas nama petugas pelayanan. */
+    public boolean setor(Rekening rekening, BigDecimal nominal, String userId) {
+        return denganUser(userId, () -> setor(rekening, nominal));
+    }
 
     // [OOP - Polymorphism] Memanggil rekening.setor() pada tipe induk Rekening; perilaku menyesuaikan subclass saat runtime.
     // Setoran tunai
@@ -237,6 +283,11 @@ public class TransaksiService {
             catatGagal("SETORAN", nominal, keterangan, e.getMessage());
             return false;
         }
+    }
+
+    /** Penarikan tunai yang dicatat atas nama petugas pelayanan. */
+    public boolean tarik(Rekening rekening, BigDecimal nominal, String userId) {
+        return denganUser(userId, () -> tarik(rekening, nominal));
     }
 
     // [OOP - Polymorphism] Memanggil rekening.tarik() pada tipe induk Rekening; tiap subclass (Tabungan/Giro/Deposito) menjalankan aturannya masing-masing.
@@ -421,6 +472,20 @@ public class TransaksiService {
             catatGagal("TRANSFER", nominal, keterangan, e.getMessage());
             return false;
         }
+    }
+
+    /** Transfer yang dicatat atas nama petugas pelayanan. */
+    public boolean transfer(
+            Rekening pengirim,
+            Rekening penerima,
+            BigDecimal nominal,
+            String catatan,
+            String userId) {
+
+        return denganUser(
+                userId,
+                () -> transfer(pengirim, penerima, nominal, catatan)
+        );
     }
 
     /** Menambahkan catatan pengguna ke keterangan transaksi. */
@@ -618,6 +683,19 @@ public class TransaksiService {
         }
     }
 
+    /** Pencairan deposito yang dicatat atas nama petugas pelayanan. */
+    public boolean cairkanDeposito(
+            Deposito deposito,
+            Rekening penerima,
+            LocalDate tanggalPencairan,
+            String userId) {
+
+        return denganUser(
+                userId,
+                () -> cairkanDeposito(deposito, penerima, tanggalPencairan)
+        );
+    }
+
     private void tampilkanDetailPencairan(
             BigDecimal pokok, BigDecimal bunga, BigDecimal hasil,
             LocalDate tanggal, Rekening penerima) {
@@ -725,6 +803,16 @@ public class TransaksiService {
             );
             return false;
         }
+    }
+
+    /** Pemindahan dana beku yang dicatat atas nama petugas pelayanan. */
+    public boolean pindahkanDanaBeku(
+            Rekening sumber, Rekening tujuan, String userId) {
+
+        return denganUser(
+                userId,
+                () -> pindahkanDanaBeku(sumber, tujuan)
+        );
     }
 
     private void tampilkanDetailPemindahan(
@@ -862,6 +950,16 @@ public class TransaksiService {
             pulihkan();
             return false;
         }
+    }
+
+    /** Proses bunga/administrasi yang dicatat atas nama petugas pelayanan. */
+    public boolean prosesBungaDanAdministrasi(
+            Rekening rekening, String userId) {
+
+        return denganUser(
+                userId,
+                () -> prosesBungaDanAdministrasi(rekening)
+        );
     }
 
     private void tampilkanDetailBunga(BigDecimal bunga, BigDecimal saldo) {

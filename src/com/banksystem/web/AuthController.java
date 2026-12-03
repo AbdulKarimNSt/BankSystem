@@ -97,6 +97,18 @@ public class AuthController {
         return "tentang-kami";
     }
 
+    @GetMapping("/keamanan")
+    public String keamanan(HttpSession session, Model model) {
+
+        SesiUser user = WebAkses.user(session);
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("user", user);
+        return "keamanan";
+    }
+
     @GetMapping("/logout")
     public String logout(HttpSession session, RedirectAttributes redirect) {
         session.invalidate();

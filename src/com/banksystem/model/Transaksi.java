@@ -15,6 +15,12 @@ public class Transaksi {
     private String status;
     private String keterangan;
 
+    /** ID petugas (user) yang melayani transaksi, misalnya U002. */
+    private String userId;
+
+    /** Username petugas hasil join tabel users, diisi saat memuat riwayat. */
+    private String petugasNama;
+
     /**
      * Nama nasabah pemilik rekening yang terkait dengan transaksi.
      * Diisi saat ditampilkan dengan mencocokkan nomor rekening pada keterangan.
@@ -104,6 +110,22 @@ public class Transaksi {
 
     public void setRekeningTerkait(String rekeningTerkait) {
         this.rekeningTerkait = rekeningTerkait;
+    }
+
+    public String getUserId() {
+        return userId;
+    }
+
+    public void setUserId(String userId) {
+        this.userId = userId;
+    }
+
+    public String getPetugasNama() {
+        return petugasNama;
+    }
+
+    public void setPetugasNama(String petugasNama) {
+        this.petugasNama = petugasNama;
     }
 
     public void tampilkanTransaksi() {

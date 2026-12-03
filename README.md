@@ -19,21 +19,27 @@ dipisah menjadi layer `model`, `service`, `repository`, `view` (console), dan `w
 ## Daftar Isi
 
 - [Ringkasan](#ringkasan)
+- [Alur Aplikasi dan Arsitektur](#alur-aplikasi-dan-arsitektur)
 - [Peran dan Hak Akses](#peran-dan-hak-akses)
 - [Fitur](#fitur)
 - [Laporan Petugas ke Admin](#laporan-petugas-ke-admin)
 - [Penerapan 4 Pilar OOP](#penerapan-4-pilar-oop)
 - [Desain Antarmuka](#desain-antarmuka)
 - [Akun Default](#akun-default)
+- [Halaman Keamanan](#halaman-keamanan)
+- [Prasyarat](#prasyarat)
 - [Menyiapkan Database](#menyiapkan-database)
 - [Struktur Proyek](#struktur-proyek)
 - [Cara Kompilasi & Menjalankan](#cara-kompilasi--menjalankan)
+- [Referensi Rute Website](#referensi-rute-website)
 - [Aturan Status & Pembekuan Dana](#aturan-status--pembekuan-dana)
 - [Aturan Bisnis](#aturan-bisnis)
 - [Audit Log](#audit-log-rencana)
 - [Proteksi Akses di Sisi Server](#proteksi-akses-di-sisi-server)
 - [Pengujian](#pengujian)
 - [Catatan Keamanan](#catatan-keamanan)
+- [Pemecahan Masalah](#pemecahan-masalah)
+- [Batasan dan Status Fitur](#batasan-dan-status-fitur)
 
 ## Ringkasan
 
@@ -52,6 +58,27 @@ Data tersimpan di database sehingga tidak reset saat aplikasi dimatikan. Operasi
 mengubah saldo sekaligus mencatat riwayat berjalan dalam satu transaksi database
 (`UnitOfWork`): semua berhasil bersamaan atau semua dibatalkan.
 
+## Alur Aplikasi dan Arsitektur
+
+Alur umum permintaan pada versi website:
+
+```text
+Browser
+  -> Controller (web): sesi, role, input, dan navigasi halaman
+  -> Service: aturan bisnis dan validasi
+  -> Repository JDBC: baca/tulis data
+  -> MySQL/MariaDB
+```
+
+Template Thymeleaf merender halaman HTML dari data yang disiapkan controller.
+Versi console menggunakan model dan service yang sama, tetapi menu dan inputnya
+dikelola oleh kelas di `view`. Kedua antarmuka menggunakan repository JDBC dan
+database yang dikonfigurasi melalui `DbConfig`.
+
+Untuk operasi yang mengubah saldo, perubahan rekening dan pencatatan transaksi
+menggunakan koneksi `UnitOfWork` yang sama. Service menjadi tempat aturan bisnis;
+controller berfungsi sebagai lapisan antarmuka dan pemeriksaan akses web.
+
 ## Peran dan Hak Akses
 
 | Fitur | Admin | Petugas |
@@ -69,11 +96,11 @@ mengubah saldo sekaligus mencatat riwayat berjalan dalam satu transaksi database
 | Pindahkan dana beku | ❌ | ✅ |
 | Atur bunga, biaya admin, saldo minimum, limit | ✅ **(rencana)** | ❌ |
 | Jalankan proses bunga dan biaya administrasi | ✅ | ❌ |
-| Lihat riwayat transaksi | ✅ (semua) | ✅ |
+| Lihat riwayat transaksi (termasuk ID petugas pelaksana) | ✅ (semua) | ✅ |
 | Laporan keseluruhan bank | ✅ | ❌ |
 | Kirim laporan ke Admin | ❌ | ✅ |
 | Tangani laporan Petugas | ✅ | ❌ |
-| Kelola pengguna | ✅ | ❌ |
+| Kelola pengguna: tambah, ubah status, hapus | ✅ | ❌ |
 | Lihat audit log | ✅ **(rencana)** | ❌ |
 
 Alasan desain:
@@ -99,7 +126,9 @@ Alasan desain:
 - Lihat seluruh riwayat transaksi dan laporan keseluruhan bank.
 - **Terima laporan dari Petugas**, ubah status (`BARU`, `DIPROSES`, `SELESAI`),
   dan beri catatan tindak lanjut.
-- Kelola pengguna: tambah, ubah, ubah status, hapus.
+- Kelola pengguna: tambah, ubah username/password/role, ubah status, dan hapus
+  melalui menu console. Di website, Admin dapat menambah pengguna, mengubah
+  status, dan menghapus; ubah username/password/role belum tersedia di UI web.
 - Lihat **audit log** **(rencana)**.
 
 ### Petugas
@@ -314,7 +343,7 @@ target karena pengguna adalah staf.
   di bawahnya daftar laporan terakhir milik Petugas dengan lencana status.
 - **Riwayat terakhir**: daftar baris sederhana, tanpa kotak per baris.
 - **Lonceng**: mengarah ke `/lapor` dan menampilkan penanda notifikasi.
-- **Sidebar**: Beranda, Nasabah, Rekening, Transaksi, Lapor Admin, Keluar.
+- **Sidebar**: Beranda, Nasabah, Rekening, Transaksi, Lapor Admin, Keamanan, Keluar.
 
 ### Dashboard Admin (tema Charcoal / Golden Yellow)
 
@@ -331,7 +360,7 @@ target karena pengguna adalah staf.
   pemindahan dana.
 - **Lonceng**: mengarah ke `/lapor/masuk`.
 - **Sidebar**: Beranda, Nasabah, Rekening, Transaksi, Laporan Petugas, Laporan,
-  Ringkasan Bank, Pengguna, Keluar.
+  Ringkasan Bank, Pengguna, Keamanan, Keluar.
 
 ### Komponen bersama
 
@@ -341,6 +370,7 @@ target karena pengguna adalah staf.
 | Aksi berbahaya | Bekukan, tutup, hapus permanen memakai **dialog konfirmasi** dengan tombol merah. Penghapusan meminta **alasan**. Koreksi NIK beserta alasan wajibnya masih **(rencana)**. |
 | Lencana status | Pil kecil dengan teks: `AKTIF`, `DIBEKUKAN`, `DITUTUP`, `BERHASIL`, `GAGAL`, `BARU`, `DIPROSES`, `SELESAI`. |
 | Transaksi gagal | Baris diberi lencana `GAGAL` merah dan alasan singkat. Tidak dicampur samar dengan yang berhasil. |
+| Petugas pelaksana | Riwayat transaksi menampilkan kolom **Petugas** berisi ID user (`U001`, `U002`, ...) dan username pelaksana, diambil dari `transaksi.user_id`. |
 | Struk | Setelah setor, tarik, atau transfer tampil ringkasan transaksi dengan tombol cetak **(rencana)**. |
 | Formulir | Label di atas input, pesan galat di bawah input, jangan hanya mengandalkan warna. |
 | Tabel | Garis horizontal tipis, header kecil huruf kapital, kolom nominal rata kanan. |
@@ -411,6 +441,38 @@ ke Scanner biasa. Username dibandingkan secara case-insensitive.
 Pada versi website, login memakai **HTTP session** (cookie). Password tidak pernah
 dikirim kembali ke browser dan hash BCrypt tidak ditampilkan di halaman pengguna.
 
+Kredensial demo hanya untuk pengujian lokal. Akun default dibuat otomatis ketika
+tabel `users` kosong; aplikasi tidak menambahkan ulang akun default jika tabel
+sudah berisi pengguna. Akun Admin utama `U001` dilindungi dan tidak dapat diubah,
+dinonaktifkan, atau dihapus lewat aplikasi.
+
+## Halaman Keamanan
+
+Halaman `/keamanan` tersedia untuk Admin dan Petugas melalui menu **Keamanan**
+di sidebar. Halaman ini bersifat informatif: menjelaskan perlindungan yang
+diterapkan, kebiasaan aman bagi pengguna, serta batasan keamanan aplikasi.
+Halaman ini tidak mengubah password atau konfigurasi keamanan.
+
+## Prasyarat
+
+- **JDK 25 (LTS)** atau lebih baru; proyek dikompilasi dengan target Java 25.
+- **MySQL atau MariaDB** yang berjalan dan dapat diakses dari komputer aplikasi.
+- **PowerShell** untuk menyalin perintah pada panduan ini. Perintah build memakai
+  `mvnw.cmd` dan Maven portable yang disediakan proyek.
+- Koneksi internet saat build pertama jika dependency Maven belum tersedia di cache.
+- Browser modern untuk versi website.
+
+Periksa Java dari PowerShell:
+
+```powershell
+java -version
+javac -version
+```
+
+Pastikan versi yang ditampilkan minimal Java 25. Jalankan seluruh perintah dari
+folder root `BankSystem`, karena file koneksi default dibaca dari
+`config/db.properties` relatif terhadap direktori kerja.
+
 ## Menyiapkan Database
 
 ### 1. Pastikan MySQL/MariaDB berjalan
@@ -460,11 +522,25 @@ db.password=
 db.driver=com.mysql.cj.jdbc.Driver
 ```
 
-Nilai dapat ditimpa lewat system property tanpa mengubah file, misalnya:
+Urutan konfigurasi koneksi adalah **system property JVM**, lalu
+`config/db.properties`, lalu nilai default yang ada di `DbConfig`. Jangan menaruh
+kredensial lingkungan bersama ke file yang di-commit. Nilai dapat ditimpa lewat
+system property tanpa mengubah file, misalnya:
 
 ```powershell
-java -Ddb.url=jdbc:mysql://localhost:3306/banksystem -Ddb.user=root -Ddb.password=rahasia -cp "out;lib\*" com.banksystem.LoginApp
+java "-Ddb.url=jdbc:mysql://localhost:3306/banksystem" "-Ddb.user=root" "-Ddb.password=rahasia" -cp "out;lib\*" com.banksystem.LoginApp
 ```
+
+Untuk menjalankan website dari JAR dengan konfigurasi sementara:
+
+```powershell
+java "-Ddb.url=jdbc:mysql://localhost:3306/banksystem" "-Ddb.user=root" "-Ddb.password=rahasia" -jar target\BankSystem-1.0.0.jar
+```
+
+`database/schema.sql` menyiapkan database dan tabel yang belum ada. Skrip ini
+bukan alat migrasi: `CREATE TABLE IF NOT EXISTS` tidak mengubah tabel lama agar
+sesuai dengan versi kode terbaru. Buat backup sebelum mengganti schema pada
+database yang sudah berisi data.
 
 ### 4. ID otomatis
 
@@ -473,14 +549,16 @@ java -Ddb.url=jdbc:mysql://localhost:3306/banksystem -Ddb.user=root -Ddb.passwor
 - ID nasabah dibuat otomatis oleh aplikasi dengan format `N0001`, `N0002`, ... dari
   nomor terbesar yang sudah ada.
 - ID laporan Petugas dibuat otomatis dengan format `L0001`, `L0002`, ...
-- ID user (`U001`, dll.) masih diinput manual, tetapi dibuat `UNIQUE` di database
-  agar tidak duplikat.
+- ID user (`U001`, `U002`, dan seterusnya) dibuat oleh `AuthService` berdasarkan
+  ID terbesar yang sudah ada; kolom `id_user` juga `UNIQUE` di database.
 
 ## Struktur Proyek
 
 ```text
 BankSystem/
 ├── README.md
+├── .github/
+│   └── copilot-instructions.md     # panduan proyek untuk GitHub Copilot di VS Code
 ├── .gitignore
 ├── pom.xml                          # Maven + Spring Boot 4.2.0
 ├── config/
@@ -593,7 +671,8 @@ Halaman yang tersedia:
 | URL | Isi | Role |
 |-----|-----|------|
 | `/dashboard` | Beranda sesuai role | Admin, Petugas |
-| `/nasabah` | Detail/ubah/tutup; tambah hanya Petugas. Bekukan, aktifkan, hapus permanen khusus Admin; koreksi NIK **(rencana)** | Admin (lihat), Petugas |
+| `/keamanan` | Informasi perlindungan dan batasan keamanan aplikasi | Admin, Petugas |
+| `/nasabah` | Cari dan lihat; Admin dan Petugas dapat mengubah data dan menutup/arsipkan. Tambah hanya Petugas; bekukan, aktifkan, dan hapus permanen khusus Admin. Koreksi NIK **(rencana)** | Admin, Petugas |
 | `/rekening` | Buka rekening, detail, setor, tarik, transfer, cair deposito, pindah dana beku (Petugas); proses bunga dari detail rekening (Admin) | Admin (lihat), Petugas |
 | `/transaksi` | Riwayat transaksi berhasil dan gagal | Admin, Petugas |
 | `/laporan` | Laporan detail: pencarian nasabah/rekening, data rekening, dan riwayat transaksi | Admin |
@@ -618,24 +697,28 @@ Pemeriksaan serupa berlaku untuk laporan: Admin yang membuka `/lapor` diarahkan 
 ### Versi Console dengan Maven
 
 ```powershell
-mvn clean compile
-mvn exec:java '-Dexec.mainClass=com.banksystem.LoginApp'
+.\mvnw.cmd clean compile
+.\mvnw.cmd exec:java '-Dexec.mainClass=com.banksystem.LoginApp'
 ```
 
-> Di PowerShell, argumen `-Dexec.mainClass=...` perlu dibungkus tanda kutip.
+Di PowerShell, argumen `-Dexec.mainClass=...` perlu dibungkus tanda kutip.
 
 Kompilasi + surefire:
 
 ```powershell
-mvn clean test
+.\mvnw.cmd clean test
 ```
 
-Program `Test*.java` bukan JUnit, jadi `mvn test` tidak menjalankannya. Jalankan
+Program `Test*.java` bukan JUnit, jadi `.\mvnw.cmd test` tidak menjalankannya. Jalankan
 satu per satu dengan exec plugin, misalnya:
 
 ```powershell
-mvn exec:java '-Dexec.mainClass=com.banksystem.TestTransaksi'
-mvn exec:java '-Dexec.mainClass=com.banksystem.TestLaporan'
+.\mvnw.cmd exec:java '-Dexec.mainClass=com.banksystem.TestRekening'
+.\mvnw.cmd exec:java '-Dexec.mainClass=com.banksystem.TestTransaksi'
+.\mvnw.cmd exec:java '-Dexec.mainClass=com.banksystem.TestTransfer'
+.\mvnw.cmd exec:java '-Dexec.mainClass=com.banksystem.TestDeposito'
+.\mvnw.cmd exec:java '-Dexec.mainClass=com.banksystem.TestPencairanDeposito'
+.\mvnw.cmd exec:java '-Dexec.mainClass=com.banksystem.TestLaporan'
 ```
 
 ### Versi Console tanpa Maven (jar di folder `lib`)
@@ -657,10 +740,47 @@ Demo objek dasar (bukan aplikasi utama):
 java -cp "out;lib\*" com.banksystem.Main
 ```
 
-Untuk menjalankan **website**, tetap gunakan Maven (Versi Website).
+Untuk menjalankan **website**, gunakan Maven (Versi Website).
 
-> Program pengujian `Test*.java` sengaja memakai konstruktor service tanpa repository,
-> sehingga berjalan in-memory dan tidak mengubah data MySQL.
+## Referensi Rute Website
+
+Semua halaman selain form login memerlukan sesi login, kecuali rute yang
+memang menangani login. Pembatasan role dilakukan di controller web. Jika role
+tidak sesuai, aplikasi mengarahkan pengguna ke halaman lain dengan pesan; saat
+ini responsnya bukan halaman error HTTP `403`.
+
+| Metode | Rute | Akses | Kegunaan |
+|--------|------|-------|----------|
+| `GET` | `/`, `/login` | Publik | Beranda mengarahkan ke login/dashboard; form login |
+| `POST` | `/login` | Publik | Memeriksa kredensial dan membuat sesi |
+| `GET` | `/logout` | Login | Mengakhiri sesi |
+| `GET` | `/dashboard` | Login | Dashboard sesuai role |
+| `GET` | `/tentang-kami` | Login | Halaman informasi |
+| `GET` | `/keamanan` | Login | Informasi keamanan untuk Admin dan Petugas |
+| `GET` | `/nasabah` | Login | Cari dan tampilkan nasabah |
+| `GET`, `POST` | `/nasabah/tambah` | Petugas | Form dan pembuatan nasabah |
+| `GET` | `/nasabah/{nik}/detail` | Login | Detail nasabah dan rekening |
+| `GET`, `POST` | `/nasabah/{nik}/edit` | Login | Tampilkan dan ubah data nasabah |
+| `POST` | `/nasabah/{nik}/bekukan`, `/nasabah/{nik}/aktifkan`, `/nasabah/{nik}/hapus` | Admin | Bekukan, aktifkan, atau hapus permanen nasabah |
+| `POST` | `/nasabah/{nik}/tutup` | Login | Tutup/arsipkan nasabah |
+| `GET` | `/rekening` | Login | Cari dan tampilkan rekening |
+| `GET`, `POST` | `/rekening/buka` | Petugas | Form dan pembukaan rekening |
+| `GET` | `/rekening/{nomor}/detail` | Login | Detail rekening dan tindakan yang tersedia |
+| `POST` | `/rekening/{nomor}/setor`, `/rekening/{nomor}/tarik` | Petugas | Setor atau tarik dana |
+| `POST` | `/rekening/transfer` | Petugas | Transfer antar rekening |
+| `POST` | `/rekening/{nomor}/cair` | Petugas | Cairkan deposito |
+| `POST` | `/rekening/{nomor}/pindah` | Petugas | Pindahkan dana beku |
+| `POST` | `/rekening/{nomor}/bunga` | Admin | Proses bunga dan biaya administrasi |
+| `GET` | `/transaksi` | Login | Cari dan lihat riwayat transaksi |
+| `GET` | `/laporan`, `/laporan/ringkasan`, `/laporan/export` | Admin | Laporan detail, ringkasan, dan unduh CSV |
+| `GET`, `POST` | `/lapor` | Petugas | Buat laporan dan lihat laporan sendiri |
+| `GET` | `/lapor/masuk`, `/lapor/{id}` | Admin | Daftar dan detail laporan Petugas |
+| `POST` | `/lapor/{id}/tangani` | Admin | Ubah status dan catatan tindak lanjut |
+| `GET` | `/user` | Admin | Lihat dan kelola akun yang tersedia di UI |
+| `POST` | `/user/tambah`, `/user/{username}/status`, `/user/{username}/hapus` | Admin | Tambah, ubah status, atau hapus akun |
+
+`/pengaturan` dan `/audit` belum tersedia; keduanya merupakan fitur rencana,
+bukan rute yang dapat digunakan.
 
 ## Aturan Status & Pembekuan Dana
 
@@ -768,8 +888,8 @@ parameternya sendiri sehingga polymorphism pada `hitungBunga()` tetap utuh.
 
 - Hanya **Admin** yang dapat mengatur parameter dan menjalankan proses bunga serta biaya
   administrasi.
-- Hasilnya dicatat sebagai transaksi bertipe `BUNGA` atau `ADMINISTRASI` dengan pelaku
-  "Admin (proses sistem)".
+- Hasilnya dicatat sebagai transaksi bertipe `BUNGA` atau `ADMINISTRASI` dan menyimpan
+  ID Admin yang menjalankan proses pada kolom `transaksi.user_id`.
 
 ### Lain-lain
 
@@ -810,7 +930,7 @@ web melalui `WebAkses`, dan aturan bisnis penting juga dijaga di service/model.
 
 | Halaman/Aksi | Pemeriksaan |
 |--------------|-------------|
-| `/dashboard`, `/nasabah`, `/rekening`, `/transaksi` | Wajib login |
+| `/dashboard`, `/keamanan`, `/nasabah`, `/rekening`, `/transaksi` | Wajib login |
 | `/nasabah/tambah`, `/rekening/buka`, setor/tarik/transfer, pencairan, pindah dana beku | Petugas |
 | `/nasabah/{nik}/bekukan`, aktifkan, hapus permanen | Admin |
 | `/nasabah/{nik}/tutup` | Admin atau Petugas (wajib login) |
@@ -865,10 +985,19 @@ java -cp "out;lib\*" com.banksystem.TestPencairanDeposito
 java -cp "out;lib\*" com.banksystem.TestLaporan
 ```
 
+Program `Test*.java` memakai service tanpa repository, sehingga berjalan
+in-memory dan tidak membaca atau mengubah database MySQL. Pengujian antarmuka
+web yang disebut di atas dilakukan manual; belum ada suite uji otomatis untuk
+controller/template.
+
 ## Catatan Keamanan
 
 - Password di-hash dengan **BCrypt** (`$2a$10$...`) dan salt unik per pengguna.
   Jangan pernah menyimpan password plaintext di database.
+- Akun demo menggunakan password yang diketahui umum (`admin123` dan
+  `petugas123`). Jangan bagikan atau ekspos aplikasi dengan kredensial ini.
+  Akun Admin utama `U001` tidak dapat diubah melalui UI, sehingga proyek ini
+  hanya aman digunakan sebagai demo lokal dengan data uji.
 - `config/db.properties` berisi kredensial lokal. Untuk lingkungan lain, gunakan
   system property `-Ddb.user=... -Ddb.password=...` atau file konfigurasi yang
   tidak ikut di-commit.
@@ -879,3 +1008,70 @@ java -cp "out;lib\*" com.banksystem.TestLaporan
 - Query JDBC memakai `PreparedStatement` untuk mencegah SQL injection.
 - Rencana penguatan: penguncian akun setelah salah password berulang, timeout session,
   dan proteksi CSRF pada formulir.
+
+**Aplikasi ini adalah simulasi akademik, bukan sistem perbankan produksi.** Jangan
+gunakan untuk menyimpan data nasabah nyata, memproses uang sungguhan, atau
+mengekspos server ke internet. Aplikasi web menggunakan HTTP pada port 8080 dan
+belum memiliki konfigurasi TLS/HTTPS, perlindungan CSRF, pembatasan percobaan
+login, atau mekanisme session timeout yang dikonfigurasi khusus. Gunakan hanya
+dengan data uji dan lingkungan terisolasi.
+
+## Pemecahan Masalah
+
+### Aplikasi tidak dapat tersambung ke database
+
+1. Pastikan MySQL/MariaDB berjalan dan port pada `db.url` benar.
+2. Pastikan database `banksystem` sudah dibuat dengan menjalankan
+   `database/schema.sql`.
+3. Periksa `db.user` dan `db.password` pada `config/db.properties`, atau jalankan
+   proses dengan system property JVM.
+4. Jalankan aplikasi dari root proyek agar file `config/db.properties` ditemukan.
+   Jika file tidak ditemukan, `DbConfig` menggunakan nilai default.
+
+### Tabel atau kolom tidak ditemukan
+
+Pastikan schema diterapkan ke database `banksystem` yang sama dengan database pada
+`db.url`. `schema.sql` bukan sistem migrasi dan tidak mengubah struktur tabel yang
+sudah ada. Backup data, lalu lakukan migrasi/perbaikan schema secara terencana;
+jangan menghapus database berisi data hanya untuk menghilangkan error.
+
+### Login akun default gagal
+
+Akun `admin` dan `petugas` hanya dibuat otomatis jika tabel `users` kosong.
+Jika database sudah berisi baris pengguna, periksa username/status akun yang
+tersimpan; aplikasi tidak akan menambahkan ulang akun default secara otomatis.
+
+### Port 8080 sudah digunakan
+
+Jalankan JAR dengan port alternatif:
+
+```powershell
+java -jar target\BankSystem-1.0.0.jar --server.port=8081
+```
+
+Kemudian buka `http://localhost:8081/login`.
+
+### Build gagal
+
+- Pastikan `java -version` menampilkan JDK 25 (LTS) atau lebih baru.
+- Jalankan perintah `.\mvnw.cmd` dari root proyek.
+- Pada build pertama, pastikan komputer dapat mengunduh dependency Maven.
+- Jika hanya ingin menjalankan versi console tanpa Maven, ikuti bagian
+  **Versi Console tanpa Maven**.
+
+## Batasan dan Status Fitur
+
+- Fitur yang ditandai **(rencana)** adalah spesifikasi, bukan kemampuan aplikasi
+  saat ini. Contohnya pengaturan parameter rekening, audit log, dan pembatasan
+  perubahan NIK.
+- Website merupakan aplikasi server-rendered dengan Thymeleaf, bukan REST API
+  publik atau aplikasi nasabah.
+- Pengguna web saat ini tidak dapat mengubah username/password/role akun yang
+  sudah ada melalui halaman kelola pengguna; fungsi perubahan tersedia di menu
+  console. Akun Admin utama `U001` tetap tidak dapat diubah, dinonaktifkan, atau
+  dihapus lewat aplikasi.
+- `mvnw.cmd test` menjalankan fase Maven, tetapi program `Test*.java` adalah
+  program manual dan bukan JUnit. Jalankan setiap kelas test dengan perintah
+  `exec:java` yang tercantum di atas.
+- `database/schema.sql` menyiapkan tabel baru, bukan migrasi versi schema.
+- Sistem tidak dirancang untuk deployment produksi atau penanganan uang sungguhan.

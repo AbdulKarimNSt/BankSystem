@@ -39,6 +39,8 @@ public class TransaksiController {
                 .filter(t -> cocok(t.getIdTransaksi(), keyword)
                         || cocok(t.getNamaNasabah(), keyword)
                         || cocok(t.getRekeningTerkait(), keyword)
+                        || cocok(t.getUserId(), keyword)
+                        || cocok(t.getPetugasNama(), keyword)
                         || cocok(t.getJenisTransaksi(), keyword)
                         || cocok(t.getStatus(), keyword)
                         || cocok(t.getKeterangan(), keyword)

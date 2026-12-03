@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Keamanan - Bank Karma</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body th:classappend="${user != null and user.admin} ? 'tema-admin' : 'tema-petugas'">
+
+<div th:replace="~{fragments/frag :: header('Keamanan', 'keamanan')}"></div>
+<div th:replace="~{fragments/frag :: flash}"></div>
+
+<main class="container">
+    <p class="subtitle">
+        Informasi tentang perlindungan yang tersedia dan hal yang perlu diperhatikan
+        saat menggunakan Bank Karma.
+    </p>
+
+    <section class="card">
+        <h2>Perlindungan yang diterapkan</h2>
+        <ul>
+            <li>Password disimpan sebagai hash BCrypt, bukan teks biasa.</li>
+            <li>
+                Halaman dan tindakan web memeriksa sesi serta role pengguna
+                di sisi server.
+            </li>
+            <li>
+                Query JDBC menggunakan parameter, dan aturan transaksi penting
+                divalidasi di service/model.
+            </li>
+            <li>
+                Perubahan saldo dan pencatatan transaksi dijalankan dalam satu
+                transaksi database agar dapat di-commit atau di-rollback bersama.
+            </li>
+        </ul>
+    </section>
+
+    <section class="card">
+        <h2>Yang perlu dilakukan pengguna</h2>
+        <ul>
+            <li>Jangan membagikan akun atau membiarkan sesi terbuka di komputer bersama.</li>
+            <li>Keluar dari aplikasi setelah selesai menggunakan komputer.</li>
+            <li>Gunakan hanya data uji; jangan masukkan password atau data nasabah nyata.</li>
+            <li>
+                Kredensial akun demo diketahui umum. Jangan mengekspos aplikasi
+                dengan akun bawaan ke jaringan atau internet.
+            </li>
+        </ul>
+    </section>
+
+    <section class="card">
+        <h2>Batasan keamanan saat ini</h2>
+        <p>
+            Bank Karma adalah proyek simulasi akademik dan belum dirancang
+            untuk penggunaan produksi.
+        </p>
+        <ul>
+            <li>Belum ada konfigurasi HTTPS/TLS, perlindungan CSRF, atau pembatasan percobaan login.</li>
+            <li>Belum ada timeout sesi khusus maupun audit log keamanan.</li>
+            <li>Halaman web belum menyediakan penggantian password akun.</li>
+        </ul>
+        <p class="muted">
+            Gunakan aplikasi hanya di lingkungan lokal/terisolasi dan dengan data uji.
+        </p>
+    </section>
+</main>
+
+<div th:replace="~{fragments/frag :: footer}"></div>
+
+</body>
+</html>

@@ -40,12 +40,13 @@
                     <th class="angka">Nominal</th>
                     <th>Waktu</th>
                     <th>Status</th>
+                    <th>Petugas</th>
                     <th>Keterangan</th>
                 </tr>
             </thead>
             <tbody>
                 <tr th:if="${#lists.isEmpty(transaksiList)}">
-                    <td colspan="8" class="muted"
+                    <td colspan="9" class="muted"
                         th:text="${q != null and !q.isEmpty()} ? 'Tidak ada transaksi yang cocok dengan pencarian.' : 'Belum ada transaksi.'">
                         Belum ada transaksi.
                     </td>
@@ -64,6 +65,11 @@
                     <td>
                         <span class="badge badge-aktif" th:if="${t.status == 'BERHASIL'}" th:text="${t.status}">BERHASIL</span>
                         <span class="badge badge-gagal" th:if="${t.status == 'GAGAL'}" th:text="${t.status}">GAGAL</span>
+                    </td>
+                    <td>
+                        <div th:text="${t.userId != null ? t.userId : '-'}">U002</div>
+                        <div class="muted" th:if="${t.petugasNama != null}"
+                             th:text="${t.petugasNama}">petugas</div>
                     </td>
                     <td th:text="${t.keterangan}">-</td>
                 </tr>

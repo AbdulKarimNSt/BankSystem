@@ -181,7 +181,11 @@ public class RekeningController {
         }
 
         try {
-            boolean berhasil = transaksiService.setor(rekening, parseNominal(nominal));
+            boolean berhasil = transaksiService.setor(
+                    rekening,
+                    parseNominal(nominal),
+                    WebAkses.user(session).getIdUser()
+            );
             redirect.addFlashAttribute(
                     berhasil ? "sukses" : "error",
                     berhasil ? "Setoran berhasil!" : "Setoran gagal!"
@@ -211,7 +215,11 @@ public class RekeningController {
         }
 
         try {
-            boolean berhasil = transaksiService.tarik(rekening, parseNominal(nominal));
+            boolean berhasil = transaksiService.tarik(
+                    rekening,
+                    parseNominal(nominal),
+                    WebAkses.user(session).getIdUser()
+            );
             redirect.addFlashAttribute(
                     berhasil ? "sukses" : "error",
                     berhasil ? "Penarikan berhasil!" : "Penarikan gagal!"
@@ -258,7 +266,8 @@ public class RekeningController {
 
         try {
             boolean berhasil = transaksiService.transfer(
-                    pengirim, penerima, parseNominal(nominal), catatan
+                    pengirim, penerima, parseNominal(nominal), catatan,
+                    WebAkses.user(session).getIdUser()
             );
             redirect.addFlashAttribute(
                     berhasil ? "sukses" : "error",
@@ -302,7 +311,8 @@ public class RekeningController {
                     ? LocalDate.now() : LocalDate.parse(tanggal.trim());
 
             boolean berhasil = transaksiService.cairkanDeposito(
-                    deposito, penerima, tanggalCair
+                    deposito, penerima, tanggalCair,
+                    WebAkses.user(session).getIdUser()
             );
             redirect.addFlashAttribute(
                     berhasil ? "sukses" : "error",
@@ -336,7 +346,7 @@ public class RekeningController {
         }
 
         boolean berhasil = transaksiService.pindahkanDanaBeku(
-                sumber, tujuanRekening
+                sumber, tujuanRekening, WebAkses.user(session).getIdUser()
         );
         redirect.addFlashAttribute(
                 berhasil ? "sukses" : "error",
@@ -361,7 +371,9 @@ public class RekeningController {
             return "redirect:/rekening";
         }
 
-        boolean berhasil = transaksiService.prosesBungaDanAdministrasi(rekening);
+        boolean berhasil = transaksiService.prosesBungaDanAdministrasi(
+                rekening, WebAkses.user(session).getIdUser()
+        );
         redirect.addFlashAttribute(
                 berhasil ? "sukses" : "error",
                 berhasil ? "Bunga & administrasi berhasil diproses!"
